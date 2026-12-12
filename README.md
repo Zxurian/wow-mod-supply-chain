@@ -96,12 +96,14 @@ make changelog  # regenerate Changelog.lua from CHANGELOG.md
 
 ## Releasing
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`: the BigWigs packager builds the
-zip (Ace3 from the `.pkgmeta` externals, `CHANGELOG.md` as the changelog), uploads it to
-CurseForge as a WoW: Forever file and creates a GitHub release with the zip attached. The tag
+Bump `## Version` in the TOC, add the CHANGELOG entry, commit, then push a tag. The tag
 sets the release type: `v0.6.0-alpha1` → alpha, `v0.6.0-beta1` → beta, `v0.6.0` → release.
-Bump `## Version` in the TOC and add the CHANGELOG entry first. Needs the `CF_API_KEY`
-repository secret (a CurseForge API token).
+
+- **CurseForge** packages the tag itself: the repository's webhook tells CurseForge about
+  the push, and CurseForge builds the file from `.pkgmeta` (Ace3 externals, `CHANGELOG.md`
+  as the changelog). Nothing in this repository uploads to CurseForge.
+- **GitHub**: `.github/workflows/release.yml` builds the same zip with the BigWigs packager
+  and creates a GitHub release with it attached (alpha and beta tags as pre-releases).
 
 ## API probe (developers)
 
