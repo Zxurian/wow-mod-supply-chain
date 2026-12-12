@@ -19,8 +19,12 @@ jobs:
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
       GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      # Not actions/checkout: it creates a SHA-1 repository and this one uses SHA-256
+      # objects ("mismatched algorithms"). git clone takes the server's format; full
+      # history and tags are kept for the packager's version and changelog.
+      - name: Clone
+        run: |
+          git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git checkout --detach "$GITHUB_SHA"
 
       - uses: BigWigsMods/packager@v2.7.0
