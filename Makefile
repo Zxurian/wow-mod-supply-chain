@@ -1,7 +1,7 @@
 LUA_DIR := .lua
 ACE3_SRC := tools/ace3-src
 ACE3_LIBS := LibStub CallbackHandler-1.0 AceAddon-3.0 AceDB-3.0 AceEvent-3.0 AceConsole-3.0 AceGUI-3.0 AceConfig-3.0
-ADDON_FILES := CheapestCrafting.toc embeds.xml Changelog.lua Main.lua Core Game UI Libs
+ADDON_FILES := SupplyChain.toc embeds.xml Changelog.lua Main.lua Core Game UI Libs
 
 .PHONY: setup test check changelog libs install
 
@@ -33,6 +33,6 @@ changelog:
 install:
 	@test -n "$(WOW_ADDONS)" || (echo "usage: make install WOW_ADDONS=/path/to/Interface/AddOns" && exit 1)
 	@test -d Libs/AceAddon-3.0 || (echo "Libs/ missing: run make libs first" && exit 1)
-	rm -rf "$(WOW_ADDONS)/CheapestCrafting"
-	mkdir -p "$(WOW_ADDONS)/CheapestCrafting"
-	cp -R $(ADDON_FILES) "$(WOW_ADDONS)/CheapestCrafting/"
+	rm -rf "$(WOW_ADDONS)/SupplyChain"
+	mkdir -p "$(WOW_ADDONS)/SupplyChain"
+	cp -R $(ADDON_FILES) "$(WOW_ADDONS)/SupplyChain/"

@@ -1,4 +1,4 @@
--- Shopping List tab of the Cheapest Crafting window: what the Task List's buy steps
+-- Shopping List tab of the Supply Chain window: what the Task List's buy steps
 -- still need (items in the bank count as had). Also our own "Shopping List" buttons
 -- under the profession window and the Auction House.
 local _, ns = ...

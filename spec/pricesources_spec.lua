@@ -48,7 +48,7 @@ describe("PriceSources", function()
 
   it("Auctionator and Auctioneer adapters", function()
     assert.equal(55, ns.PriceSources.adapter("Auctionator", auctionatorEnv())(2589))
-    assert.same({ "CheapestCrafting", 2589 }, calls[1])
+    assert.same({ "SupplyChain", 2589 }, calls[1])
     assert.equal(66, ns.PriceSources.adapter("Auctioneer", auctioneerEnv())(2589))
     assert.same({ "item:2589" }, calls[2])
   end)

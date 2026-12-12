@@ -7,7 +7,7 @@ function H.load(...)
   for i = 1, select("#", ...) do
     local name = select(i, ...)
     local chunk = assert(loadfile("Core/" .. name .. ".lua"))
-    chunk("CheapestCrafting", ns)
+    chunk("SupplyChain", ns)
   end
   return ns
 end

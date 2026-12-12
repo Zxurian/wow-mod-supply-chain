@@ -1,5 +1,5 @@
 -- Hand-built minimap button (our own frame on the minimap edge). Left-click: the
--- Cheapest Crafting window; right-click: Options; drag: move around the edge.
+-- Supply Chain window; right-click: Options; drag: move around the edge.
 local _, ns = ...
 local App = ns.App
 
@@ -31,7 +31,7 @@ local function onDragUpdate()
 end
 
 local function create()
-  button = CreateFrame("Button", "CheapestCraftingMinimapButton", Minimap)
+  button = CreateFrame("Button", "SupplyChainMinimapButton", Minimap)
   button:SetSize(31, 31)
   button:SetFrameStrata("MEDIUM")
   button:SetFrameLevel(8)
@@ -63,7 +63,7 @@ local function create()
   button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
   button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:SetText("Cheapest Crafting")
+    GameTooltip:SetText("Supply Chain")
     GameTooltip:AddLine("Left-click: open / close", 1, 1, 1)
     GameTooltip:AddLine("Right-click: Options", 1, 1, 1)
     GameTooltip:AddLine("Drag: move", 0.6, 0.6, 0.6)

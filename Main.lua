@@ -1,9 +1,9 @@
 -- The AceAddon: saved data, the current character, prices, the cached session
--- view-model, the window refresh fan-out and the /cc slash command.
+-- view-model, the window refresh fan-out and the /sc slash command.
 -- Game/ and UI/ files add themselves with App:OnEnableDo(fn) and run at enable.
 local ADDON, ns = ...
 
-local App = LibStub("AceAddon-3.0"):NewAddon("CheapestCrafting", "AceEvent-3.0", "AceConsole-3.0")
+local App = LibStub("AceAddon-3.0"):NewAddon("SupplyChain", "AceEvent-3.0", "AceConsole-3.0")
 ns.App = App
 
 App.commands = {}       -- [name] = fn, filled by the windows (tasks, list, options, changelog)
@@ -12,7 +12,7 @@ App.enablers = {}       -- functions run once at OnEnable, in file order
 App.selectedRecipeID = nil
 
 local MAX_DEPTH = 12
-local CHAT_PREFIX = "|cff33ff99Cheapest Crafting:|r "
+local CHAT_PREFIX = "|cff33ff99Supply Chain:|r "
 
 function App:OnEnableDo(fn)
   self.enablers[#self.enablers + 1] = fn
@@ -22,8 +22,18 @@ function App:Say(text)
   print(CHAT_PREFIX .. text)
 end
 
+-- Before 0.6.0 the addon was "Cheapest Crafting" and saved CheapestCraftingDB. The TOC
+-- still loads that name, so data copied over from the old saved file is taken over once.
+local function adoptOldSave()
+  if SupplyChainDB == nil and type(CheapestCraftingDB) == "table" then
+    SupplyChainDB = CheapestCraftingDB
+  end
+  CheapestCraftingDB = nil
+end
+
 function App:OnInitialize()
-  self.db = LibStub("AceDB-3.0"):New("CheapestCraftingDB", { profile = ns.DB.PROFILE_DEFAULTS }, true)
+  adoptOldSave()
+  self.db = LibStub("AceDB-3.0"):New("SupplyChainDB", { profile = ns.DB.PROFILE_DEFAULTS }, true)
   self.global = ns.DB.ensure(self.db.global)
   self.profile = self.db.profile
 end
@@ -43,7 +53,9 @@ function App:OnEnable()
   self.faction = UnitFactionGroup("player")
   local char = ns.DB.ensureChar(self.global, self.charKey)
   char.faction = self.faction
-  self:RegisterChatCommand("cc", "OnSlash")
+  self:RegisterChatCommand("sc", "OnSlash")
+  self:RegisterChatCommand("supplychain", "OnSlash")
+  self:RegisterChatCommand("cc", "OnSlash")  -- the name before 0.6.0
   for _, fn in ipairs(self.enablers) do fn(self) end
 end
 
@@ -54,8 +66,8 @@ function App:OnSlash(input)
   if fn then
     fn()
   else
-    self:Say("/cc — task list; /cc list — shopping list; /cc chain; /cc options; /cc changelog; "
-             .. "/cc clearah — (debug) clear all saved Auction House data")
+    self:Say("/sc — task list; /sc list — shopping list; /sc chain; /sc options; /sc changelog; "
+             .. "/sc clearah — (debug) clear all saved Auction House data")
   end
 end
 

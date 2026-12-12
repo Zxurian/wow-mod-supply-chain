@@ -1,4 +1,4 @@
--- Chain tab of the Cheapest Crafting window: the reagent tree for the recipe selected
+-- Chain tab of the Supply Chain window: the reagent tree for the recipe selected
 -- in the profession window, the Cheapest Build List, the profit panel and "Add to
 -- Task List". Click a Buy or Craft cost to choose it for that line (the chosen one
 -- has a gold box; the cheaper one is green).

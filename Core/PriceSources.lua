@@ -24,7 +24,7 @@ local FUNCTIONS = {
 
 local CALLS = {
   TSM = function(fn, itemID) return fn("dbmarket", "i:" .. itemID) end,
-  Auctionator = function(fn, itemID) return fn("CheapestCrafting", itemID) end,
+  Auctionator = function(fn, itemID) return fn("SupplyChain", itemID) end,
   Auctioneer = function(fn, itemID) return fn("item:" .. itemID) end,
 }
 
