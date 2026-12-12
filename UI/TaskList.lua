@@ -1,4 +1,4 @@
--- Task List tab of the Cheapest Crafting window, and the one-line login reminder.
+-- Task List tab of the Supply Chain window, and the one-line login reminder.
 -- Each line states its task's total; the columns say where the items are (Alts =
 -- other characters' bags + bank). Steps are ticked from what happened (bags, mail,
 -- crafts) or by hand, and stay ticked once met. A step whose items aren't there yet
@@ -179,6 +179,6 @@ App:OnEnableDo(function(app)
   -- OnEnable runs at PLAYER_LOGIN.
   C_Timer.After(5, function()
     local n = app:Compute().pending
-    if n > 0 then app:Say(n .. " tasks waiting — /cc") end
+    if n > 0 then app:Say(n .. " tasks waiting — /sc") end
   end)
 end)

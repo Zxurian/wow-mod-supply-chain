@@ -11,7 +11,7 @@ local ChangelogWindow = {}
 
 function ChangelogWindow:Show(entries)
   if not self.frame then
-    local f = Kit.Window("CheapestCraftingChangelog", "Cheapest Crafting — Changelog", WIDTH, HEIGHT,
+    local f = Kit.Window("SupplyChainChangelog", "Supply Chain — Changelog", WIDTH, HEIGHT,
                          { movable = true, escape = true })
     self.frame = f
     local inset = Kit.PlaceInset(f, 30, 28)
@@ -33,7 +33,7 @@ end
 
 local function addonVersion()
   if C_AddOns and C_AddOns.GetAddOnMetadata then
-    return C_AddOns.GetAddOnMetadata("CheapestCrafting", "Version")
+    return C_AddOns.GetAddOnMetadata("SupplyChain", "Version")
   end
   return nil
 end

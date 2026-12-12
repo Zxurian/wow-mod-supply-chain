@@ -1,12 +1,12 @@
-# Cheapest Crafting
+# Supply Chain
 
 A World of Warcraft addon for **WoW: Forever** that works out the cheapest way to
 craft N of anything, and then walks you through doing it.
 
 Working out the cheapest way to craft something is normally manual: run between
 vendors, search the Auction House item by item, and do the arithmetic yourself to
-decide, at every level of the reagent tree, whether to buy or craft. Cheapest
-Crafting removes that friction in three steps:
+decide, at every level of the reagent tree, whether to buy or craft. Supply
+Chain removes that friction in three steps:
 
 1. **The answer** — the cheapest full crafting chain for N of a recipe, with cost and profit.
 2. **The shopping** — one Auction House scrape for real listing prices, a shopping
@@ -18,7 +18,7 @@ Crafting removes that friction in three steps:
 
 It runs in game (since 0.2): it records your characters, professions, recipes, vendors,
 bags/bank, mail and crafts; prices through TSM, Auctionator, Auctioneer or its own data;
-and shows the Cheapest Crafting window (Chain, Task List and Shopping List tabs), Options,
+and shows the Supply Chain window (Chain, Task List and Shopping List tabs), Options,
 a minimap button and this changelog on update.
 
 Since 0.4 it also works the Auction House: **Scrape Auction House** for real listing prices
@@ -28,7 +28,7 @@ and the vendor **Buy all from this vendor** button with the same guard.
 
 ## Install
 
-From a release package: copy the `CheapestCrafting` folder into
+From a release package: copy the `SupplyChain` folder into
 `World of Warcraft/<flavour>/Interface/AddOns/`. Release packages include the Ace3 libraries.
 
 From a checkout of this repository (needs `git`):
@@ -38,11 +38,11 @@ make libs                                                     # Ace3 into ./Libs
 make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
 ```
 
-`make install` replaces `<WOW_ADDONS>/CheapestCrafting` with the addon files only.
+`make install` replaces `<WOW_ADDONS>/SupplyChain` with the addon files only.
 
 ## Usage
 
-- Open a profession: the **Cheapest Crafting** window opens beside it on the Chain tab for
+- Open a profession: the **Supply Chain** window opens beside it on the Chain tab for
   the selected recipe (picking another recipe brings it back to the Chain tab). Click a Buy or Craft cost to choose it; **Add Work Order** adds
   the chain as a work order, whose tasks are fixed from then on (only their progress changes).
   Drag the window anywhere; Options has "Reset window position".
@@ -64,11 +64,12 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
   minutes show a `~` in front.
 - At a merchant: **Buy all from this vendor** buys the next item they sell per click, and
   asks first if their price went up by more than the price guard.
-- `/cc` — Task List · `/cc list` — Shopping List · `/cc chain` — Chain ·
-  `/cc options` — Options · `/cc changelog` — changelog ·
-  `/cc clearah` — (debug) clear all saved Auction House data.
+- `/sc` — Task List · `/sc list` — Shopping List · `/sc chain` — Chain ·
+  `/sc options` — Options · `/sc changelog` — changelog ·
+  `/sc clearah` — (debug) clear all saved Auction House data.
+  `/supplychain` and the old `/cc` work too.
 - Minimap button: left-click opens/closes the window, right-click Options, drag to move.
-- Options are also under the game's AddOns settings as **Cheapest Crafting**.
+- Options are also under the game's AddOns settings as **Supply Chain**.
 
 ## Development
 
@@ -95,11 +96,11 @@ make changelog  # regenerate Changelog.lua from CHANGELOG.md
 
 ## API probe (developers)
 
-`debug/CheapestCrafting_Debug/` is a throwaway addon that records which WoW APIs
+`debug/SupplyChain_Debug/` is a throwaway addon that records which WoW APIs
 exist on WoW: Forever and what they return. It is never packaged. Copy the folder to
 `Interface/AddOns/`, follow the steps at the top of `Probe.lua` (`/ccdebug all`,
 `/ccdebug prof`, `/ccdebug merchant`, `/ccdebug ah 2589`, `/ccdebug bags`, then
-`/reload`) and send back `WTF/Account/<ACCOUNT>/SavedVariables/CheapestCrafting_Debug.lua`.
+`/reload`) and send back `WTF/Account/<ACCOUNT>/SavedVariables/SupplyChain_Debug.lua`.
 If it shows as out of date, tick **Load out of date AddOns** in the AddOns list.
 
 ## Future TODO

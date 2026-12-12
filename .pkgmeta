@@ -1,4 +1,4 @@
-package-as: CheapestCrafting
+package-as: SupplyChain
 
 externals:
   Libs/LibStub: https://repos.curseforge.com/wow/libstub/trunk

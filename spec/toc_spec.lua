@@ -28,7 +28,7 @@ local function luaFilesOnDisk()
 end
 
 describe("TOC", function()
-  local toc = read("CheapestCrafting.toc")
+  local toc = read("SupplyChain.toc")
 
   it("interface is 16001", function()
     assert.equal("16001", toc:match("## Interface:%s*([^\r\n]+)"))
@@ -44,7 +44,8 @@ describe("TOC", function()
     assert.truthy(toc:find("## Title:", 1, true))
     assert.truthy(toc:find("## Author:", 1, true))
     assert.truthy(toc:find("## Interface:", 1, true))
-    assert.truthy(toc:find("## SavedVariables: CheapestCraftingDB", 1, true))
+    assert.truthy(toc:find("## SavedVariables: SupplyChainDB, CheapestCraftingDB", 1, true))
+    assert.equal("Crafting", toc:match("## Category:%s*([^\r\n]+)"))
   end)
 
   it("lists every addon Lua file and nothing missing", function()

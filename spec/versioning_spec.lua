@@ -18,7 +18,7 @@ describe("changelog pipeline", function()
     local src = gen.generate("# Changelog\n\n## [0.2.0] - 2027-01-02\n- Two \"quoted\"\n- Three\n\n## [0.1.0] - 2026-12-11\n- One\n")
     assert.truthy(src:find("^%-%- GENERATED from CHANGELOG.md by tools/gen_changelog.lua. Do not edit."))
     local ns = {}
-    assert(loadstring(src))("CheapestCrafting", ns)
+    assert(loadstring(src))("SupplyChain", ns)
     assert.same({
       { version = "0.2.0", date = "2027-01-02", lines = { "Two \"quoted\"", "Three" } },
       { version = "0.1.0", date = "2026-12-11", lines = { "One" } },
@@ -27,7 +27,7 @@ describe("changelog pipeline", function()
 
   it("Changelog.lua loads into ns", function()
     local ns = {}
-    assert(loadfile("Changelog.lua"))("CheapestCrafting", ns)
+    assert(loadfile("Changelog.lua"))("SupplyChain", ns)
     assert.is_table(ns.Changelog[1]); assert.is_string(ns.Changelog[1].version)
   end)
 end)

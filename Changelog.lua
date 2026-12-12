@@ -3,6 +3,15 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.6.0",
+    date = "2026-12-12",
+    lines = {
+      "Cheapest Crafting is now **Supply Chain**: it does more than find the cheapest craft. The slash command is `/sc` (or `/supplychain`); `/cc` still works.",
+      "The addon list shows it under **Crafting**.",
+      "Your saved data comes with you: copy `WTF/Account/<ACCOUNT>/SavedVariables/CheapestCrafting.lua` to `SupplyChain.lua` in the same folder before logging in, and Supply Chain takes it over.",
+    },
+  },
+  {
     version = "0.5.2",
     date = "2026-12-12",
     lines = {

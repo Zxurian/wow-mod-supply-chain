@@ -19,7 +19,7 @@ App:OnEnableDo(function(app)
     app:SafeRegister(Crafting, event, function() app:Later(function() app:Refresh() end) end)
   end
   app:SafeRegister(Crafting, "ADDON_ACTION_BLOCKED", function(_, addon, fn)
-    if addon == "CheapestCrafting" and tostring(fn):find("CraftRecipe", 1, true) then
+    if addon == "SupplyChain" and tostring(fn):find("CraftRecipe", 1, true) then
       app:Say("The game blocked crafting from the addon: use the profession window's Create button.")
     end
   end)
