@@ -94,6 +94,15 @@ make changelog  # regenerate Changelog.lua from CHANGELOG.md
   run `make changelog`. A test fails if the two disagree.
 - Libraries (Ace3) are pulled in by the packager from `.pkgmeta` and are not committed.
 
+## Releasing
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`: the BigWigs packager builds the
+zip (Ace3 from the `.pkgmeta` externals, `CHANGELOG.md` as the changelog), uploads it to
+CurseForge as a WoW: Forever file and creates a GitHub release with the zip attached. The tag
+sets the release type: `v0.6.0-alpha1` → alpha, `v0.6.0-beta1` → beta, `v0.6.0` → release.
+Bump `## Version` in the TOC and add the CHANGELOG entry first. Needs the `CF_API_KEY`
+repository secret (a CurseForge API token).
+
 ## API probe (developers)
 
 `debug/SupplyChain_Debug/` is a throwaway addon that records which WoW APIs

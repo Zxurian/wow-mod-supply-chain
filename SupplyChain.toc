@@ -5,6 +5,7 @@
 ## Notes: Finds the cheapest way to craft anything and walks you through it.
 ## SavedVariables: SupplyChainDB, CheapestCraftingDB
 ## Category: Crafting
+## X-Curse-Project-ID: 1870140
 ## OptionalDeps: TradeSkillMaster, Auctionator, Auc-Advanced
 
 embeds.xml
