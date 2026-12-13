@@ -10,13 +10,9 @@ function Versioning.shouldShow(lastSeen, current, enabled)
   return (enabled and lastSeen ~= current) and true or false
 end
 
--- Entries newer than lastSeen (changelog is newest first). All of them if
--- lastSeen is nil or not in the changelog.
-function Versioning.since(changelog, lastSeen)
-  local out = {}
-  for _, entry in ipairs(changelog or {}) do
-    if lastSeen ~= nil and entry.version == lastSeen then return out end
-    out[#out + 1] = entry
-  end
-  return out
+-- The newest entry alone (changelog is newest first), as a list: the changelog
+-- window shows only what the current version changed.
+function Versioning.latest(changelog)
+  local newest = changelog and changelog[1]
+  return newest and { newest } or {}
 end

@@ -1,5 +1,5 @@
--- In-game changelog window (from the generated Changelog.lua), shown on login when
--- the addon version changed since this account last saw it.
+-- In-game changelog window (from the generated Changelog.lua): the newest entry only,
+-- shown on login when the addon version changed since this account last saw it.
 local _, ns = ...
 local App = ns.App
 local Kit = ns.Kit
@@ -39,14 +39,14 @@ local function addonVersion()
 end
 
 App:OnEnableDo(function(app)
-  app.commands.changelog = function() ChangelogWindow:Show(ns.Changelog or {}) end
+  app.commands.changelog = function() ChangelogWindow:Show(ns.Versioning.latest(ns.Changelog)) end
   -- OnEnable runs at PLAYER_LOGIN.
   C_Timer.After(3, function()
     local current = addonVersion()
     if not current then return end
     local global = app.global
     if ns.Versioning.shouldShow(global.lastSeenVersion, current, app.profile.showChangelog) then
-      local entries = ns.Versioning.since(ns.Changelog, global.lastSeenVersion)
+      local entries = ns.Versioning.latest(ns.Changelog)
       if #entries > 0 then ChangelogWindow:Show(entries) end
     end
     global.lastSeenVersion = current

@@ -3,6 +3,9 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.7.2] - 2026-12-13
+- The in-game changelog (on login after an update, and the Changelog button in Settings) shows only the newest version's changes.
+
 ## [0.7.1] - 2026-12-13
 - Release notes on GitHub and CurseForge list only what that release changed, not the whole changelog.
 

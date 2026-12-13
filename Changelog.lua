@@ -3,6 +3,13 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.7.2",
+    date = "2026-12-13",
+    lines = {
+      "The in-game changelog (on login after an update, and the Changelog button in Settings) shows only the newest version's changes.",
+    },
+  },
+  {
     version = "0.7.1",
     date = "2026-12-13",
     lines = {
