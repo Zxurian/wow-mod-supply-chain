@@ -3,6 +3,13 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.7.0",
+    date = "2026-12-13",
+    lines = {
+      "GitHub release downloads hold only the addon: the \"Source code\" zip no longer carries the developer files (tests, tools, docs).",
+    },
+  },
+  {
     version = "0.6.0",
     date = "2026-12-12",
     lines = {

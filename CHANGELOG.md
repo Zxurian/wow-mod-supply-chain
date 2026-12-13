@@ -3,6 +3,9 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.7.0] - 2026-12-13
+- GitHub release downloads hold only the addon: the "Source code" zip no longer carries the developer files (tests, tools, docs).
+
 ## [0.6.0] - 2026-12-12
 - Cheapest Crafting is now **Supply Chain**: it does more than find the cheapest craft. The slash command is `/sc` (or `/supplychain`); `/cc` still works.
 - The addon list shows it under **Crafting**.
