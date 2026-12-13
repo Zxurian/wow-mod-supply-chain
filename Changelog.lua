@@ -3,6 +3,13 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.7.1",
+    date = "2026-12-13",
+    lines = {
+      "Release notes on GitHub and CurseForge list only what that release changed, not the whole changelog.",
+    },
+  },
+  {
     version = "0.7.0",
     date = "2026-12-13",
     lines = {
