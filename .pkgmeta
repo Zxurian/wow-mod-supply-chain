@@ -1,7 +1,9 @@
 package-as: SupplyChain
 
+# The newest CHANGELOG.md entry alone (written by `make changelog`), so each
+# release's notes say only what that release changed.
 manual-changelog:
-  filename: CHANGELOG.md
+  filename: RELEASE_NOTES.md
   markup-type: markdown
 
 externals:
@@ -22,3 +24,5 @@ ignore:
   - Makefile
   - .busted
   - .github
+  - .gitattributes
+  - RELEASE_NOTES.md

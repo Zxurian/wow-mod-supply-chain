@@ -14,6 +14,15 @@ describe("changelog pipeline", function()
     assert.equal(gen.generate(read("CHANGELOG.md")), read("Changelog.lua"))
   end)
 
+  it("RELEASE_NOTES.md is the newest CHANGELOG.md entry (run `make changelog` after editing it)", function()
+    assert.equal(gen.releaseNotes(read("CHANGELOG.md")), read("RELEASE_NOTES.md"))
+  end)
+
+  it("release notes hold only the newest entry", function()
+    local md = "# Changelog\n\nIntro.\n\n## [0.2.0] - 2027-01-02\n- Two\n- Three\n\n## [0.1.0] - 2026-12-11\n- One\n"
+    assert.equal("## [0.2.0] - 2027-01-02\n- Two\n- Three\n", gen.releaseNotes(md))
+  end)
+
   it("generates newest-first entries with their lines", function()
     local src = gen.generate("# Changelog\n\n## [0.2.0] - 2027-01-02\n- Two \"quoted\"\n- Three\n\n## [0.1.0] - 2026-12-11\n- One\n")
     assert.truthy(src:find("^%-%- GENERATED from CHANGELOG.md by tools/gen_changelog.lua. Do not edit."))

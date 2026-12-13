@@ -90,8 +90,9 @@ make changelog  # regenerate Changelog.lua from CHANGELOG.md
   templates) and `Main.lua` (the AceAddon) need the game; `spec/ingame_spec.lua` drives
   them through a small fake client (`spec/wowmock.lua`) to catch errors and missing
   content before testing in game.
-- `CHANGELOG.md` is the source of truth for the in-game changelog; after editing it,
-  run `make changelog`. A test fails if the two disagree.
+- `CHANGELOG.md` is the source of truth for the in-game changelog and the release notes;
+  after editing it, run `make changelog`, which writes `Changelog.lua` and
+  `RELEASE_NOTES.md` (the newest entry alone). A test fails if they disagree.
 - Libraries (Ace3) are pulled in by the packager from `.pkgmeta` and are not committed.
 
 ## Releasing
@@ -100,8 +101,8 @@ Bump `## Version` in the TOC, add the CHANGELOG entry, commit, then push a tag. 
 sets the release type: `v0.6.0-alpha1` → alpha, `v0.6.0-beta1` → beta, `v0.6.0` → release.
 
 - **CurseForge** packages the tag itself: the repository's webhook tells CurseForge about
-  the push, and CurseForge builds the file from `.pkgmeta` (Ace3 externals, `CHANGELOG.md`
-  as the changelog). Nothing in this repository uploads to CurseForge.
+  the push, and CurseForge builds the file from `.pkgmeta` (Ace3 externals,
+  `RELEASE_NOTES.md` as the changelog). Nothing in this repository uploads to CurseForge.
 - **GitHub**: `.github/workflows/release.yml` builds the same zip with the BigWigs packager
   and creates a GitHub release with it attached (alpha and beta tags as pre-releases).
 

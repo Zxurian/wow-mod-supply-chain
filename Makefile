@@ -28,7 +28,7 @@ test: check
 	$(LUA_DIR)/bin/busted
 
 changelog:
-	$(LUA_DIR)/bin/lua tools/gen_changelog.lua CHANGELOG.md Changelog.lua
+	$(LUA_DIR)/bin/lua tools/gen_changelog.lua CHANGELOG.md Changelog.lua RELEASE_NOTES.md
 
 install:
 	@test -n "$(WOW_ADDONS)" || (echo "usage: make install WOW_ADDONS=/path/to/Interface/AddOns" && exit 1)
