@@ -1,0 +1,13 @@
+# GitHub builds each release's "Source code" zip and tarball with git archive, which
+# leaves out paths marked export-ignore: those archives hold only the addon, like the
+# packaged zip (.pkgmeta's ignore list does the same for the packager).
+.busted export-ignore
+.github export-ignore
+.gitattributes export-ignore
+.gitignore export-ignore
+.pkgmeta export-ignore
+Makefile export-ignore
+debug export-ignore
+docs export-ignore
+spec export-ignore
+tools export-ignore
