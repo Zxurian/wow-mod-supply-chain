@@ -173,7 +173,8 @@ end
 
 -- a = { global, charKey, faction, inventory, adapter, now, recipeID, quantity, choices, crafterChoices }
 -- Returns { result, profit, sell = { unit, source, age }, build, inventory,
--- approx(itemID, qty) -> whether buying that is an AH estimate (shown with "~") }. Profit always uses
+-- approx(itemID, qty) -> whether buying that is an AH estimate (shown with "~"),
+-- source(itemID, qty) -> PriceService:buySource }. Profit always uses
 -- the full chain (market decisions, no inventory).
 function Session.chain(a)
   local global = a.global
@@ -188,7 +189,8 @@ function Session.chain(a)
   local sell = { unit = unit, source = source, age = age }
   return { result = result, profit = ns.Profit.compute(result.full, recipe, unit), sell = sell,
            build = buildList(result, ps, a.inventory or {}), inventory = a.inventory or {},
-           approx = function(itemID, qty) return ps:approxBuy(itemID, qty) end }
+           approx = function(itemID, qty) return ps:approxBuy(itemID, qty) end,
+           source = function(itemID, qty) return ps:buySource(itemID, qty) end }
 end
 
 -- Adds a plan and, given a (see freeze), works out its tasks now. Observations and

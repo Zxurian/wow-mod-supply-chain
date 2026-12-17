@@ -43,7 +43,7 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
 ## Usage
 
 - Open a profession: the **Supply Chain** window opens beside it on the Chain tab for
-  the selected recipe (picking another recipe brings it back to the Chain tab). Click a Buy or Craft cost to choose it; **Add Work Order** adds
+  the selected recipe (picking another recipe brings it back to the Chain tab). Click a Buy or Craft cost to choose it; hover a price to see where it comes from (which vendor, Get Latest Prices or your price addon) and how old it is; **Add Work Order** adds
   the chain as a work order, whose tasks are fixed from then on (only their progress changes).
   Drag the window anywhere; Options has "Reset window position".
 - Task List: each line states its total ("Obtain 9 Wool Cloth", "Craft 3 …") with columns

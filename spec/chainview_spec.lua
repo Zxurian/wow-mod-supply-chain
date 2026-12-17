@@ -134,3 +134,36 @@ describe("ChainView helpers", function()
     assert.equal("Main-R", ns.ChainView.nextCrafter(c, nil, nil))
   end)
 end)
+
+describe("ChainView.priceTip", function()
+  local age = function(s) return s .. "s" end
+  local tip = function(info, name) return ns.ChainView.priceTip(info, name, age) end
+
+  it("says which vendor and how long ago", function()
+    assert.equal("Vendor: Ann, Elwynn\nPrice seen 60s ago",
+      tip({ where = "vendor", via = "vendor", vendor = "Ann", zone = "Elwynn", ageSeconds = 60 }))
+  end)
+
+  it("says a scrape's age and whether it is exact", function()
+    assert.equal("Auction House: Get Latest Prices 30s ago\nExact: from the listings",
+      tip({ where = "ah", via = "scrape", ageSeconds = 30, exact = true }))
+    assert.equal("Auction House: Get Latest Prices 30s ago\nEstimate: more than 15 minutes old, "
+      .. "or fewer listed than needed", tip({ where = "ah", via = "scrape", ageSeconds = 30, exact = false }))
+  end)
+
+  it("names the price addon", function()
+    assert.equal("Auction House: TSM market value\nEstimate (no Get Latest Prices in the last 15 minutes)",
+      tip({ where = "ah", via = "adapter" }, "TSM"))
+  end)
+
+  it("says when there is no price", function()
+    assert.equal("No price yet: Get Latest Prices at the AH, or visit a vendor who sells it", tip({}))
+  end)
+
+  it("adds a stale line only past an hour", function()
+    local function stale(a) return tip({ where = "vendor", via = "vendor", vendor = "A", zone = "Z", ageSeconds = a })
+      :find("Stale: over an hour old", 1, true) ~= nil end
+    assert.is_false(stale(3600)); assert.is_true(stale(3601))
+    assert.is_true(tip({ where = "ah", via = "scrape", ageSeconds = 3601 }):find("Stale", 1, true) ~= nil)
+  end)
+end)
