@@ -274,6 +274,13 @@ describe("in game (fake client)", function()
         link:GetScript("OnEnter")(link)
         return w.tooltip or ""
       end
+      local function fontOf(label)
+        local o = Mock.findAll(frame(w), function(o) return o.GetText and o:GetText() == label end)[1]
+        return (o.label or o).__font
+      end
+      assert.is_not_nil(fontOf("Saved by crafting"))
+      assert.equal(fontOf("Saved by crafting"), fontOf("First level cost"))
+      assert.equal(fontOf("Saved by crafting"), fontOf("Full chain cost"))
       assert.is_true(has(hover("First level cost"), "crafting none of them"))
       assert.is_true(has(hover("Full chain cost"), "the cheaper of buying it or crafting it"))
     end)

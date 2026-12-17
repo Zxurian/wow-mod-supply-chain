@@ -220,7 +220,7 @@ local function pair(c, label, value, opts)
   local font = opts.font or GameFontHighlight
   local h = opts.height or 18
   if opts.tip then
-    c:Link(24, c.y, 300, label, nil, opts.tip)
+    c:Link(24, c.y, 300, label, nil, opts.tip, nil, { font = font, height = h })
   else
     c:Text(24, c.y, 300, label, { font = font, height = h })
   end

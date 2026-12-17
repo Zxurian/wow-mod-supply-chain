@@ -321,7 +321,8 @@ function Canvas:Button(x, y, width, height, text, onClick, tooltip)
 end
 
 -- Clickable text (highlights on hover). justify: "LEFT" (default) or "RIGHT".
-function Canvas:Link(x, y, width, text, onClick, tooltip, justify)
+function Canvas:Link(x, y, width, text, onClick, tooltip, justify, opts)
+  opts = opts or {}
   local b = self:acquire("link", function()
     local f = CreateFrame("Button", nil, self.content)
     local fs = f:CreateFontString(nil, "OVERLAY")
@@ -333,8 +334,9 @@ function Canvas:Link(x, y, width, text, onClick, tooltip, justify)
     f:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     return f
   end)
+  b.label:SetFontObject(opts.font or GameFontHighlightSmall)   -- links are pooled: always reset
   b.label:SetJustifyH(justify or "LEFT")
-  b:SetSize(width, 16)
+  b:SetSize(width, opts.height or 16)
   b:SetPoint("TOPLEFT", self.content, "TOPLEFT", x, -y)
   b:SetText(text)
   b:SetScript("OnClick", onClick)
