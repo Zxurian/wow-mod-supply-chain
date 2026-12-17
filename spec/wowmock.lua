@@ -16,7 +16,7 @@ end
 -- Files the TOC loads, in order, without embeds.xml (the fake provides the libraries).
 function M.tocFiles()
   local out = {}
-  for line in read("CheapestCrafting.toc"):gmatch("[^\r\n]+") do
+  for line in read("SupplyChain.toc"):gmatch("[^\r\n]+") do
     if not line:match("^#") and line:match("%.lua%s*$") then
       out[#out + 1] = (line:gsub("\\", "/"):match("^%s*(.-)%s*$"))
     end
@@ -375,7 +375,7 @@ function M.new(data)
     end,
   }
   env.C_Timer = { After = function(d, fn) table.insert(w.timers, { at = w.now + d, fn = fn }) end }
-  env.C_AddOns = { GetAddOnMetadata = function(_, key) if key == "Version" then return w.version or read("CheapestCrafting.toc"):match("## Version:%s*([^\r\n]+)") end end }
+  env.C_AddOns = { GetAddOnMetadata = function(_, key) if key == "Version" then return w.version or read("SupplyChain.toc"):match("## Version:%s*([^\r\n]+)") end end }
 
   -- Character
   -- Like WoW: Forever by default: regionally unique "First Last" names, realms are
@@ -446,7 +446,7 @@ function M.new(data)
       if not w.hardware then
         w.blocked = w.blocked or {}
         table.insert(w.blocked, "CraftRecipe")
-        w:fire("ADDON_ACTION_BLOCKED", "CheapestCrafting", "C_TradeSkillUI.CraftRecipe()")
+        w:fire("ADDON_ACTION_BLOCKED", "SupplyChain", "C_TradeSkillUI.CraftRecipe()")
         return
       end
       w.craftCalls = w.craftCalls or {}
@@ -552,7 +552,7 @@ function M.new(data)
     return function(...)
       if (always or w.ah.confirmNeedsHardware) and not w.hardware then
         table.insert(w.blocked, name)
-        w:fire("ADDON_ACTION_BLOCKED", "CheapestCrafting", name .. "()")
+        w:fire("ADDON_ACTION_BLOCKED", "SupplyChain", name .. "()")
         return
       end
       return fn(...)
@@ -641,7 +641,7 @@ function World:load()
   for _, path in ipairs(M.tocFiles()) do
     local chunk = assert(loadfile(path))
     setfenv(chunk, self.env)
-    chunk("CheapestCrafting", self.ns)
+    chunk("SupplyChain", self.ns)
   end
   return self
 end

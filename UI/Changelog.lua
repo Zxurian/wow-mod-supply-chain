@@ -1,5 +1,5 @@
--- In-game changelog window (from the generated Changelog.lua), shown on login when
--- the addon version changed since this account last saw it.
+-- In-game changelog window (from the generated Changelog.lua): the newest entry only,
+-- shown on login when the addon version changed since this account last saw it.
 local _, ns = ...
 local App = ns.App
 local Kit = ns.Kit
@@ -11,7 +11,7 @@ local ChangelogWindow = {}
 
 function ChangelogWindow:Show(entries)
   if not self.frame then
-    local f = Kit.Window("CheapestCraftingChangelog", "Cheapest Crafting — Changelog", WIDTH, HEIGHT,
+    local f = Kit.Window("SupplyChainChangelog", "Supply Chain — Changelog", WIDTH, HEIGHT,
                          { movable = true, escape = true })
     self.frame = f
     local inset = Kit.PlaceInset(f, 30, 28)
@@ -33,20 +33,20 @@ end
 
 local function addonVersion()
   if C_AddOns and C_AddOns.GetAddOnMetadata then
-    return C_AddOns.GetAddOnMetadata("CheapestCrafting", "Version")
+    return C_AddOns.GetAddOnMetadata("SupplyChain", "Version")
   end
   return nil
 end
 
 App:OnEnableDo(function(app)
-  app.commands.changelog = function() ChangelogWindow:Show(ns.Changelog or {}) end
+  app.commands.changelog = function() ChangelogWindow:Show(ns.Versioning.latest(ns.Changelog)) end
   -- OnEnable runs at PLAYER_LOGIN.
   C_Timer.After(3, function()
     local current = addonVersion()
     if not current then return end
     local global = app.global
     if ns.Versioning.shouldShow(global.lastSeenVersion, current, app.profile.showChangelog) then
-      local entries = ns.Versioning.since(ns.Changelog, global.lastSeenVersion)
+      local entries = ns.Versioning.latest(ns.Changelog)
       if #entries > 0 then ChangelogWindow:Show(entries) end
     end
     global.lastSeenVersion = current

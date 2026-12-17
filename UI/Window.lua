@@ -1,4 +1,4 @@
--- The Cheapest Crafting window: one game-style window with three tabs (Chain, Task
+-- The Supply Chain window: one game-style window with three tabs (Chain, Task
 -- List, Shopping List). It opens beside the profession window (clear of any tabs on
 -- that window's right edge) and can be dragged anywhere; a dragged position is kept
 -- until "Reset window position" in Options. Blizzard frames are only anchors and are
@@ -108,7 +108,7 @@ end
 
 function Window:create()
   if self.frame then return end
-  local f = Kit.Window("CheapestCraftingFrame", "Cheapest Crafting", WIDTH, HEIGHT, { escape = true })
+  local f = Kit.Window("SupplyChainFrame", "Supply Chain", WIDTH, HEIGHT, { escape = true })
   self.frame = f
   f:SetMovable(true)
   f:RegisterForDrag("LeftButton")
@@ -128,12 +128,12 @@ function Window:create()
   self.title:SetPoint("TOPLEFT", f, "TOPLEFT", 48, -34)
   self.title:SetWidth(WIDTH - 300)
 
-  self.quantity = Kit.Spinner(f, "CheapestCraftingQuantity", 1, function(n)
+  self.quantity = Kit.Spinner(f, "SupplyChainQuantity", 1, function(n)
     if self.onQuantity then self.onQuantity(n) end
   end)
   self.quantity:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36, -32)
-  self.quantityUp = _G.CheapestCraftingQuantityUp
-  self.quantityDown = _G.CheapestCraftingQuantityDown
+  self.quantityUp = _G.SupplyChainQuantityUp
+  self.quantityDown = _G.SupplyChainQuantityDown
   self.quantityLabel = f:CreateFontString(nil, "OVERLAY")
   self.quantityLabel:SetFontObject(GameFontNormal)
   self.quantityLabel:SetPoint("RIGHT", self.quantity, "LEFT", -10, 0)

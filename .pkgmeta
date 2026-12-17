@@ -1,4 +1,10 @@
-package-as: CheapestCrafting
+package-as: SupplyChain
+
+# The newest CHANGELOG.md entry alone (written by `make changelog`), so each
+# release's notes say only what that release changed.
+manual-changelog:
+  filename: RELEASE_NOTES.md
+  markup-type: markdown
 
 externals:
   Libs/LibStub: https://repos.curseforge.com/wow/libstub/trunk
@@ -17,3 +23,6 @@ ignore:
   - docs
   - Makefile
   - .busted
+  - .github
+  - .gitattributes
+  - RELEASE_NOTES.md

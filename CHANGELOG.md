@@ -1,7 +1,21 @@
 # Changelog
 
-All notable changes to CheapestCrafting. Newest first. Edit this file, then run
+All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
+
+## [0.7.2] - 2026-12-13
+- The in-game changelog (on login after an update, and the Changelog button in Settings) shows only the newest version's changes.
+
+## [0.7.1] - 2026-12-13
+- Release notes on GitHub and CurseForge list only what that release changed, not the whole changelog.
+
+## [0.7.0] - 2026-12-13
+- GitHub release downloads hold only the addon: the "Source code" zip no longer carries the developer files (tests, tools, docs).
+
+## [0.6.0] - 2026-12-12
+- Cheapest Crafting is now **Supply Chain**: it does more than find the cheapest craft. The slash command is `/sc` (or `/supplychain`); `/cc` still works.
+- The addon list shows it under **Crafting**.
+- Your saved data comes with you: copy `WTF/Account/<ACCOUNT>/SavedVariables/CheapestCrafting.lua` to `SupplyChain.lua` in the same folder before logging in, and Supply Chain takes it over.
 
 ## [0.5.2] - 2026-12-12
 - Task List: a **Craft N** button beside each work order you craft yourself crafts what is left of it in one click. It is greyed (hover says why) until the profession window is open and your bags hold the reagents for every craft left.

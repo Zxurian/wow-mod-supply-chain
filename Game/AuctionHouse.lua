@@ -389,7 +389,7 @@ App:OnEnableDo(function(app)
   end)
   -- The client refused to confirm outside a click: confirm with a click from now on.
   app:SafeRegister(AuctionHouse, "ADDON_ACTION_BLOCKED", function(_, addon, fn)
-    if addon ~= "CheapestCrafting" or not tostring(fn):find("ConfirmCommoditiesPurchase", 1, true) then return end
+    if addon ~= "SupplyChain" or not tostring(fn):find("ConfirmCommoditiesPurchase", 1, true) then return end
     app.profile.confirmNeedsClick = true
     local q = app.ah.quote
     if q and q.state == "buying" then q.state = "confirm" end
