@@ -262,6 +262,22 @@ describe("in game (fake client)", function()
       assert.is_true(has(w.tooltip, "Click to craft this"), tostring(w.tooltip))
     end)
 
+    it("the cost lines explain themselves on hover", function()
+      local w = chainWorld()
+      assert.is_true(has(frameText(w), "First level cost"), frameText(w))
+      assert.is_false(has(frameText(w), "Base crafting cost"))
+      local function hover(label)
+        local link = Mock.findAll(frame(w), function(o)
+          return o.GetText and o.tip and o:GetText() == label
+        end)[1]
+        assert.is_not_nil(link, label)
+        link:GetScript("OnEnter")(link)
+        return w.tooltip or ""
+      end
+      assert.is_true(has(hover("First level cost"), "crafting none of them"))
+      assert.is_true(has(hover("Full chain cost"), "the cheaper of buying it or crafting it"))
+    end)
+
     it("colours g, s and c in money", function()
       local w = chainWorld()
       assert.is_true(has(frameText(w), "|cffeda55fc|r"))
