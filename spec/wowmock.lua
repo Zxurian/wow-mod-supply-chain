@@ -667,14 +667,15 @@ end
 
 -- Runs due timers (and timers they schedule); advance moves the clock first.
 function World:runTimers(advance)
-  self.now = self.now + (advance or 10)
+  local target = self.now + (advance or 10)
   for _ = 1, 1000 do
     local due
     for i, t in ipairs(self.timers) do
-      if t.at <= self.now then due = i break end
+      if t.at <= target and (not due or t.at < self.timers[due].at) then due = i end
     end
-    if not due then return end
+    if not due then self.now = target return end
     local t = table.remove(self.timers, due)
+    if t.at > self.now then self.now = t.at end   -- the clock reads the timer's time while it runs
     t.fn()
   end
   error("wowmock: timers never settle")

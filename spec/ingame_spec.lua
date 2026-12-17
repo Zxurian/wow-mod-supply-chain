@@ -486,8 +486,8 @@ describe("in game (fake client)", function()
       w:openAH()
       return w
     end
-    local function scrape(w)
-      Mock.findButton(frame(w), "Get Latest Prices"):Click(); w:runTimers()
+    local function scrape(w, advance)
+      Mock.findButton(frame(w), "Get Latest Prices"):Click(); w:runTimers(advance)
     end
     local function chatHas(w, needle)
       for _, line in ipairs(w.chat) do if has(line, needle) then return true end end
@@ -540,7 +540,7 @@ describe("in game (fake client)", function()
       scrape(w)
       assert.same({ THREAD, WOOL, BOLT, SHOULDERS }, w.ah.queries)
       local sc = w.ns.App.global.scrapes[WOOL]
-      assert.equal(w.now, sc.scannedAt); assert.same({ { unitPrice = 50, quantity = 100 } }, sc.listings)
+      assert.is_true(sc.scannedAt > 1000 and sc.scannedAt <= w.now); assert.same({ { unitPrice = 50, quantity = 100 } }, sc.listings)
       assert.is_true(frame(w):IsShown()); assert.equal(3, w.ns.Window.tab)
       assert.is_true(has(frameText(w), "Actual Prices"), frameText(w))
       assert.same({}, w.blocked)
@@ -593,7 +593,7 @@ describe("in game (fake client)", function()
     it("moves on when a search never answers", function()
       local w = ahWorld()
       w.ah.silent[BOLT] = true
-      scrape(w)
+      scrape(w, 1)
       assert.same({ THREAD, WOOL, BOLT }, w.ah.queries)
       w:runTimers(6)
       assert.same({ THREAD, WOOL, BOLT, SHOULDERS }, w.ah.queries)
@@ -840,6 +840,26 @@ describe("in game (fake client)", function()
       w:selectRecipe(2964); w:runTimers()
       assert.equal(1, w.ns.Window.tab)
       assert.is_true(frame(w):IsShown())
+    end)
+
+    it("opening professions with the window open on the Task List keeps the Task List", function()
+      local w = newWorld():login()
+      w:slashCmd("sc")
+      assert.equal(2, w.ns.Window.tab)
+      w.selected = 3848                      -- the profession window opens with this recipe selected
+      w:openProfession(tailoring())
+      assert.equal(2, w.ns.Window.tab)
+      assert.is_true(frame(w):IsShown())
+    end)
+
+    it("...then picking another recipe still switches to Chain", function()
+      local w = newWorld():login()
+      w:slashCmd("sc")
+      w.selected = 3848
+      w:openProfession(tailoring())
+      w:runTimers(2)
+      w:selectRecipe(2964); w:runTimers()
+      assert.equal(1, w.ns.Window.tab)
     end)
 
     describe("Craft button on a work order", function()
