@@ -9,6 +9,7 @@ ns.Changelog = {
       "**Scrape Auction House** is now **Get Latest Prices**, with a tooltip saying what it does (and that it is not a TSM/Auctionator scan).",
       "First run: a **Welcome** window says how to start and ticks off each of your professions as you open it (again with /sc welcome or from Options).",
       "Chain tab: hover a Buy or Craft cost (or a Cheapest Build List price) to see where it comes from — which vendor, Get Latest Prices or your price addon — and how old it is.",
+      "Visiting a vendor who sells something your work orders use re-prices them: an item now cheaper from that vendor than crafted (or from the AH) switches, and the Shopping List says where to buy it.",
     },
   },
   {

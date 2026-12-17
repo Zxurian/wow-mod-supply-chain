@@ -96,7 +96,9 @@ function App:ScrapeItems(itemIDs, onDone)
 end
 
 -- Re-solves this character's plans with the new prices and says what changed.
-function App:Replan()
+-- opts.atVendor (after a vendor visit): leaves out the "not re-priced" lines and the note.
+function App:Replan(opts)
+  local atVendor = opts and opts.atVendor
   local report = ns.Session.replan(self.global, self:FreezeArgs())
   local lines = {}
   -- One line for every plan together: the same item switching in several plans (the
@@ -124,17 +126,17 @@ function App:Replan()
     lines[#lines + 1] = "Prices changed: " .. table.concat(parts, "; ") .. note .. ". Task List updated."
   end
   local said = {}
-  for _, plan in ipairs(report.elsewhere) do
+  for _, plan in ipairs(atVendor and {} or report.elsewhere) do
     local r = self.global.recipes[plan.recipeID]
     local line = ((r and r.name) or ("Recipe #" .. plan.recipeID))
       .. " was not re-priced: some of its items are with other characters."
     if not said[line] then said[line] = true; lines[#lines + 1] = line end
   end
-  for _, owner in ipairs(report.others) do
+  for _, owner in ipairs(atVendor and {} or report.others) do
     lines[#lines + 1] = owner .. "'s plans were not re-priced — Get Latest Prices on " .. owner .. "."
   end
   for _, line in ipairs(lines) do self:Say(line) end
-  self.ah.note = #lines > 0 and lines or nil
+  if not atVendor then self.ah.note = #lines > 0 and lines or nil end
   self:Refresh()
   return report
 end
