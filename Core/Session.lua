@@ -112,16 +112,30 @@ function Session.finishPlans(global)
 end
 
 -- Shopping list from the open buy steps: what the tasks still need bought.
-local function shopping(steps, obs, ps, now)
-  local raw, remaining = {}, {}
+-- Only the buy steps of charKey count; other characters' buys are summed up in list.others
+-- ({ char, items } sorted by char: how many distinct items each still has to buy).
+local function shopping(steps, obs, ps, now, charKey)
+  local raw, remaining, others, seen = {}, {}, {}, {}
   for _, s in ipairs(steps) do
-    if s.kind == "buy" then
+    if s.kind == "buy" and s.char ~= charKey then
+      local have = ns.Tasks.progress(s, obs) + ns.Tasks.inBank(s, obs)
+      if have < s.quantity then
+        local o = others[s.char]
+        if not o then o = { char = s.char, items = 0 }; others[s.char] = o end
+        seen[s.char] = seen[s.char] or {}
+        if not seen[s.char][s.itemID] then seen[s.char][s.itemID] = true; o.items = o.items + 1 end
+      end
+    elseif s.kind == "buy" then
       local have = ns.Tasks.progress(s, obs) + ns.Tasks.inBank(s, obs)
       raw[s.itemID] = (raw[s.itemID] or 0) + s.quantity
       remaining[s.itemID] = (remaining[s.itemID] or 0) + math.min(have, s.quantity)
     end
   end
-  return ns.ShoppingList.build({ raw = raw, remaining = remaining }, ps, { now = now })
+  local list = ns.ShoppingList.build({ raw = raw, remaining = remaining }, ps, { now = now })
+  list.others = {}
+  for _, o in pairs(others) do list.others[#list.others + 1] = o end
+  table.sort(list.others, function(x, y) return x.char < y.char end)
+  return list
 end
 
 -- a = { global, charKey, faction, inventory, adapter, now }
@@ -141,7 +155,7 @@ function Session.compute(a)
   global.stocked = global.stocked or {}
   ns.Tasks.latch(steps, obs, global.overrides, global.latched)
   ns.Tasks.stock(steps, obs, global.overrides, global.latched, global.stocked)
-  local list = shopping(steps, obs, ps, a.now())
+  local list = shopping(steps, obs, ps, a.now(), a.charKey)
   local pending = ns.Tasks.pendingFor(steps, obs, global.overrides, a.charKey, global.latched)
   local byId = ns.Tasks.index(steps)
   return { ctx = ctx, ps = ps, list = list, steps = steps, byId = byId, obs = obs,

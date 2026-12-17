@@ -160,6 +160,16 @@ function ShoppingWindow:render(c, win)
 
   if empty then
     c.y = c.y + 8
+    if #list.others > 0 then
+      c:Text(8, c.y, CONTENT_WIDTH - 16, "Nothing to buy on " .. App.charKey .. ".", { font = GameFontHighlight })
+      c.y = c.y + 20
+      for _, o in ipairs(list.others) do
+        c:Text(8, c.y, CONTENT_WIDTH - 16,
+               o.char .. " has " .. o.items .. (o.items == 1 and " item" or " items") .. " to buy.")
+        c.y = c.y + 18
+      end
+      return
+    end
     c:Text(8, c.y, CONTENT_WIDTH - 16, "Nothing to buy. Add a recipe to the Task List from the Chain tab.",
            { font = GameFontHighlight })
     c.y = c.y + 20
