@@ -53,7 +53,7 @@ local function noop() end
 for _, name in ipairs({
   "SetAllPoints", "EnableMouse", "EnableMouseWheel", "SetMovable", "SetClampedToScreen", "StartMoving",
   "StopMovingOrSizing", "SetFrameStrata", "SetFrameLevel", "SetToplevel", "Raise", "SetAlpha", "RegisterForClicks",
-  "RegisterForDrag", "SetHighlightTexture", "SetPushedTexture", "SetDisabledTexture", "SetFontObject",
+  "RegisterForDrag", "SetHighlightTexture", "SetPushedTexture", "SetDisabledTexture",
   "SetJustifyH", "SetJustifyV", "SetTextColor", "SetWordWrap", "SetNonSpaceWrap", "SetMaxLines", "SetTexCoord",
   "SetVertexColor", "SetColorTexture", "SetRotation", "SetDesaturated", "SetBlendMode", "SetDrawLayer",
   "SetAutoFocus", "SetNumeric", "SetMaxLetters", "SetCursorPosition", "ClearFocus", "SetFocus", "HighlightText",
@@ -63,6 +63,7 @@ for _, name in ipairs({
   "SetPortraitToAsset", "SetPortraitTextureRaw", "RegisterEvent", "UnregisterEvent", "SetScale",
 }) do Obj[name] = noop end
 
+function Obj:SetFontObject(f) self.__font = f end
 function Obj:SetSize(w, h) self.__w, self.__h = w, h end
 function Obj:SetWidth(w) self.__w = w end
 function Obj:SetHeight(h) self.__h = h end
