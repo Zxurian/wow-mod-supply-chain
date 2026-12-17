@@ -389,3 +389,139 @@ describe("Session.replan", function()
     assert.is_true(g.overrides["buy:Main-R:2320"])
   end)
 end)
+
+describe("Session.candidates and reassign", function()
+  local ns, g
+  local function now() return 100 end
+  local function scrape(unit) return { scannedAt = 0, listings = { { unitPrice = unit, quantity = 1000 } } } end
+
+  before_each(function()
+    ns = H.load(unpack(MODULES))
+    local w = F.world()
+    g = ns.DB.ensure({ recipes = w.db.recipes, known = w.db.known, chars = w.db.chars, items = w.db.items,
+                       includedProfessions = w.ctx.includedProfessions, scrapes = w.scrapes })
+    for id, rec in pairs(w.vendor) do ns.VendorDB.record(g.vendors, id, rec) end
+    g.chars["Miner-R"] = { professions = { Mining = { skill = 100 } } }
+  end)
+
+  local function args(t)
+    local a = { charKey = "Main-R", faction = "Alliance", inventory = {}, now = now }
+    for k, v in pairs(t or {}) do a[k] = v end
+    return a
+  end
+  local function step(id)
+    local a = args(); a.global = g
+    return ns.Session.compute(a).byId[id]
+  end
+  local function ids(plan)
+    local out = {}
+    for _, s in ipairs(plan.steps) do out[s.id] = s end
+    return out
+  end
+
+  it("buy candidates are every one of your characters", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    g.guildies["Bob-R"] = { Tailoring = true }
+    assert.same({ "Alt-R", "Main-R", "Miner-R" }, ns.Session.candidates(g, step("buy:Main-R:2589"), "Main-R"))
+  end)
+
+  it("craft candidates are characters who know the recipe, then guildies with the profession", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    local craft = step("craft:Main-R:2963")
+    assert.same({ "Main-R" }, ns.Session.candidates(g, craft, "Main-R"))   -- Alt has Tailoring but not the recipe
+    g.known[2963]["Alt-R"] = true
+    g.guildies["Bob-R"] = { Tailoring = true }
+    g.guildies["Dig-R"] = { Mining = true }
+    assert.same({ "Alt-R", "Main-R", "Bob-R" }, ns.Session.candidates(g, craft, "Main-R"))
+  end)
+
+  it("mail and await lines have no candidates", function()
+    g.known[2963] = { ["Alt-R"] = true }
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    assert.same({}, ns.Session.candidates(g, step("mail:Main-R>Alt-R:2589"), "Main-R"))
+  end)
+
+  it("reassigning a craft routes it through the new crafter", function()
+    g.known[2963]["Alt-R"] = true
+    local plan = ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    assert.is_table(ids(plan)["craft:Main-R:2963"])
+    assert.is_true(ns.Session.reassign(g, step("craft:Main-R:2963"), "Alt-R", args()))
+    local s = ids(plan)
+    assert.is_nil(s["craft:Main-R:2963"])
+    assert.equal(2, s["craft:Alt-R:2963"].crafts)
+    assert.equal(4, s["mail:Main-R>Alt-R:2589"].quantity)
+    assert.equal(2, s["mail:Alt-R>Main-R:2996"].quantity)
+    assert.equal("Alt-R", plan.crafterChoices["4307/2996"])
+    assert.is_table(step("craft:Alt-R:2963"))
+  end)
+
+  it("reassigning a buy moves it to the new buyer's Shopping List", function()
+    local plan = ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    assert.is_true(ns.Session.reassign(g, step("buy:Main-R:2589"), "Alt-R", args()))
+    assert.same({ [2589] = "Alt-R" }, plan.buyers)
+    local s = ids(plan)
+    assert.is_nil(s["buy:Main-R:2589"]); assert.equal(4, s["buy:Alt-R:2589"].quantity)
+    assert.equal(4, s["mail:Alt-R>Main-R:2589"].quantity)
+    local a = args{ charKey = "Alt-R" }; a.global = g
+    local list = ns.Session.compute(a).list
+    assert.equal(1, #list.ah); assert.equal(2589, list.ah[1].itemID)
+    -- A later re-pricing keeps the buyer.
+    g.scrapes[2589] = scrape(11)
+    ns.Session.replan(g, args())
+    assert.is_table(ids(plan)["buy:Alt-R:2589"])
+  end)
+
+  it("drops manual ticks of the steps that changed", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    g.overrides["buy:Main-R:2320"] = false
+    ns.Session.reassign(g, step("buy:Main-R:2320"), "Alt-R", args())
+    assert.is_nil(g.overrides["buy:Main-R:2320"])
+  end)
+
+  it("is refused on another character's work order", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    local ok, why = ns.Session.reassign(g, step("buy:Main-R:2589"), "Alt-R", args{ charKey = "Alt-R" })
+    assert.is_false(ok); assert.equal("Log in as Main-R to change this", why)
+    assert.same({ false, "Log in as Main-R to change this" },
+                { ns.Session.canReassign(g, step("buy:Main-R:2589"), "Alt-R") })
+  end)
+
+  it("is refused once the line has started or is ticked", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    g.chars["Main-R"].counts = { [2589] = 1 }
+    local ok, why = ns.Session.reassign(g, step("buy:Main-R:2589"), "Alt-R", args())
+    assert.is_false(ok); assert.equal("Already started", why)
+    g.overrides["buy:Main-R:2320"] = true
+    assert.same({ false, "Already started" }, { ns.Session.reassign(g, step("buy:Main-R:2320"), "Alt-R", args()) })
+    ns.Obs.addCrafted(g.obs, "Main-R", 2963, 1)
+    assert.same({ false, "Already started" }, { ns.Session.reassign(g, step("craft:Main-R:2963"), "Alt-R", args()) })
+  end)
+
+  it("is refused on the work order's final craft", function()
+    g.known[3840]["Alt-R"] = true
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    assert.same({ false, "The work order's own character makes the final item" },
+                { ns.Session.reassign(g, step("craft:Main-R:3840"), "Alt-R", args()) })
+  end)
+
+  it("a product bought by another character is done once mailed to the owner", function()
+    g.scrapes[4307] = scrape(40)
+    local plan = ns.Session.addPlan(g, 3840, 2, {}, {}, "Main-R", 0, args())
+    assert.is_true(plan.rootBuy)
+    assert.is_true(ns.Session.reassign(g, step("buy:Main-R:4307"), "Alt-R", args()))
+    assert.equal("mail:Alt-R>Main-R:4307", plan.rootStep)
+    g.chars["Alt-R"].counts = { [4307] = 2 }
+    assert.equal(0, #ns.Session.finishPlans(g))
+    ns.Obs.addSent(g.obs, "Alt-R", "Main-R", 4307, 2)
+    assert.equal(1, #ns.Session.finishPlans(g))
+  end)
+
+  it("is refused when some of the work order's items are on another character", function()
+    g.known[2963] = { ["Alt-R"] = true }
+    local plan = ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    ns.Obs.addSent(g.obs, "Main-R", "Alt-R", 2589, 1)
+    local ok, why = ns.Session.reassign(g, step("buy:Main-R:2320"), "Alt-R", args())
+    assert.is_false(ok); assert.equal("Some of this work order's items are already with other characters", why)
+    assert.is_nil(plan.buyers)
+  end)
+end)
