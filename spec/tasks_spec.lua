@@ -235,6 +235,23 @@ describe("Tasks columns and latch", function()
                 ns.Tasks.columns(buy, obs))
   end)
 
+  it("sources: the bank first, then what is left to buy and from where", function()
+    local step = { id = "buy:Main-R:2589", kind = "buy", char = "Main-R", itemID = 2589, quantity = 30 }
+    local obs = { counts = { ["Main-R"] = { [2589] = 5 } }, bank = { ["Main-R"] = { [2589] = 12 } } }
+    local where = { source = "vendor", vendor = "Bob", zone = "Elwynn" }
+    assert.same({ { kind = "bank", n = 12 }, { kind = "buy", n = 13, source = "vendor", vendor = "Bob", zone = "Elwynn" } },
+                ns.Tasks.sources(step, obs, where))
+    obs.bank["Main-R"][2589] = 40
+    assert.same({ { kind = "bank", n = 25 } }, ns.Tasks.sources(step, obs, where))
+  end)
+
+  it("sources: nothing for a done step, a craft step, or with no snapshot the whole quantity to buy", function()
+    local step = { id = "buy:Main-R:2589", kind = "buy", char = "Main-R", itemID = 2589, quantity = 30 }
+    assert.same({}, ns.Tasks.sources(step, { counts = { ["Main-R"] = { [2589] = 30 } } }, nil))
+    assert.same({}, ns.Tasks.sources({ id = "c", kind = "craft", char = "Main-R", recipeID = 1, quantity = 3, crafts = 3 }, {}, nil))
+    assert.same({ { kind = "buy", n = 30 } }, ns.Tasks.sources(step, nil, nil))
+  end)
+
   it("columns: a character never seen counts as nothing", function()
     assert.same({ required = 4, onHand = 0, bank = 0, alts = 0, altsBy = {} }, ns.Tasks.columns(buy, {}))
   end)

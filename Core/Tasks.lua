@@ -247,6 +247,24 @@ function Tasks.toBuy(step, obs)
   return math.max(0, step.quantity - have - Tasks.inBank(step, obs))
 end
 
+-- Where an open buy step's items come from: { { kind = "bank", n }, { kind = "buy", n,
+-- source = "vendor"|"ah"|nil, vendor, zone } }, a part omitted when it is 0. where =
+-- { source, vendor, zone } says where the buying is cheapest. Empty for other kinds or a met step.
+function Tasks.sources(step, obs, where)
+  local out = {}
+  if step.kind ~= "buy" then return out end
+  local have, done, target = Tasks.progress(step, obs)
+  if done then return out end
+  local bank = math.min(Tasks.inBank(step, obs), (target or step.quantity) - have)
+  if bank > 0 then out[#out + 1] = { kind = "bank", n = bank } end
+  local n = Tasks.toBuy(step, obs)
+  if n > 0 then
+    where = where or {}
+    out[#out + 1] = { kind = "buy", n = n, source = where.source, vendor = where.vendor, zone = where.zone }
+  end
+  return out
+end
+
 -- latched = { [stepID] = true }: steps met once stay ticked (crafting uses up their
 -- items). A manual tick or untick (overrides) wins over both.
 function Tasks.isDone(step, obs, overrides, latched)
