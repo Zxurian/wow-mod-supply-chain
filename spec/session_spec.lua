@@ -200,10 +200,10 @@ describe("Session", function()
     assert.is_table(g.store.plans[1].steps)
   end)
 
-  it("chain prices the profit panel", function()
+  it("chain prices the cost panel", function()
     local c = ns.Session.chain(args{ recipeID = 3840, quantity = 1 })
-    assert.equal(140, c.profit.profit); assert.equal(50, c.profit.fullChainCost)
-    assert.same({ unit = 200, source = "scrape", age = 100 }, c.sell)
+    assert.equal(50, c.profit.fullChainCost)
+    assert.is_nil(c.profit.profit)
     assert.is_table(c.result.market)
   end)
 

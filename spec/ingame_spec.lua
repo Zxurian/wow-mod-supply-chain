@@ -92,11 +92,14 @@ describe("in game (fake client)", function()
       assert.is_true(x >= 62, "x " .. tostring(x))
       local t = frameText(w)
       for _, s in ipairs({ "Double-stitched Woolen Shoulders", "Bolt of Woolen Cloth", "Wool Cloth", "Fine Thread",
-                           "Item", "Buy", "Craft", "Full chain cost", "Profit", "after 5% AH cut",
+                           "Item", "Buy", "Craft", "First level cost", "Full chain cost", "Saved by crafting", "Cost",
                            "Cheapest Build List", "To buy", "Total to buy", "Add Work Order" }) do
         assert.is_true(has(t, s), "missing " .. s)
       end
       assert.is_false(has(t, "Use\n")); assert.is_false(has(t, "Raw materials"))
+      for _, s in ipairs({ "AH sell price", "AH sell total", "Profit", "after 5% AH cut" }) do
+        assert.is_false(has(t, s), "should be gone: " .. s)
+      end
       w:closeProfession()
       assert.is_false(f:IsShown())
     end)

@@ -8,7 +8,7 @@ vendors, search the Auction House item by item, and do the arithmetic yourself t
 decide, at every level of the reagent tree, whether to buy or craft. Supply
 Chain removes that friction in three steps:
 
-1. **The answer** — the cheapest full crafting chain for N of a recipe, with cost and profit.
+1. **The answer** — the cheapest full crafting chain for N of a recipe, with its cost.
 2. **The shopping** — one Auction House price search (Get Latest Prices) for real listing prices, a shopping
    list of what to buy where, and assisted buying.
 3. **The doing** — a task list (buy → mail to alt → alt crafts → mail back → craft)

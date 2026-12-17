@@ -172,7 +172,7 @@ local function buildList(result, ps, inventory)
 end
 
 -- a = { global, charKey, faction, inventory, adapter, now, recipeID, quantity, choices, crafterChoices }
--- Returns { result, profit, sell = { unit, source, age }, build, inventory,
+-- Returns { result, profit, build, inventory,
 -- approx(itemID, qty) -> whether buying that is an AH estimate (shown with "~"),
 -- source(itemID, qty) -> PriceService:buySource }. Profit always uses
 -- the full chain (market decisions, no inventory).
@@ -185,9 +185,7 @@ function Session.chain(a)
     recipeID = a.recipeID, quantity = a.quantity, db = global, ctx = ctx, prices = ps,
     inventory = a.inventory or {}, choices = a.choices, crafterChoices = a.crafterChoices,
   }
-  local unit, source, age = ps:ahUnit(recipe.output.itemID)
-  local sell = { unit = unit, source = source, age = age }
-  return { result = result, profit = ns.Profit.compute(result.full, recipe, unit), sell = sell,
+  return { result = result, profit = ns.Profit.compute(result.full, recipe),
            build = buildList(result, ps, a.inventory or {}), inventory = a.inventory or {},
            approx = function(itemID, qty) return ps:approxBuy(itemID, qty) end,
            source = function(itemID, qty) return ps:buySource(itemID, qty) end }
