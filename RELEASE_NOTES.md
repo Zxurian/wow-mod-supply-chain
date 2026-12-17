@@ -7,3 +7,4 @@
 - Task List: under each Obtain line, small lines say where the rest comes from (withdraw from the bank, buy from which vendor or at the AH); In Bank is green when there is some to fetch.
 - Chain tab: "Base crafting cost" is now **First level cost**; it and **Full chain cost** explain themselves on hover.
 - Chain tab: the AH sell price, sell total and profit lines are gone; Supply Chain is about the supply chain and what a batch costs to make.
+- The Shopping List shows only what the character you're on has to buy, so it no longer opens at the Auction House on an alt with nothing to buy there.

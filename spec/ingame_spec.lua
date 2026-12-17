@@ -318,6 +318,16 @@ describe("in game (fake client)", function()
       assert.is_true(has(frameText(w), "Nothing to buy"))
     end)
 
+    it("says who else has things to buy when this character has none", function()
+      local w = chainWorld()
+      addToTasks(w)
+      w.ns.App.charKey = "Alt Smith"; w.ns.App:Invalidate()
+      w:slashCmd("cc", "list")
+      local t = frameText(w)
+      assert.is_true(has(t, "Nothing to buy on Alt Smith"), t)
+      assert.is_true(has(t, "Main Smith has"), t)
+    end)
+
     it("shows learned vendors in the Vendor section", function()
       local w = chainWorld()
       w.merchant = { name = "Vendor Bob", faction = "Alliance", items = {
@@ -519,6 +529,17 @@ describe("in game (fake client)", function()
       for _, line in ipairs(w.chat) do if has(line, needle) then return true end end
       return false
     end
+
+    it("opening the AH on an alt with no work orders doesn't open the Shopping List", function()
+      local w = chainWorld()
+      addToTasks(w)
+      w.ns.App.charKey = "Alt Smith"; w.ns.App:Invalidate()
+      frame(w):Hide()
+      w:openAH()
+      assert.is_false(frame(w):IsShown())
+      w:slashCmd("cc", "list")
+      assert.is_true(has(frameText(w), "Main Smith has"))
+    end)
 
     it("opens the Shopping List at the AH, with nothing added to the AH window", function()
       local w = ahWorld()

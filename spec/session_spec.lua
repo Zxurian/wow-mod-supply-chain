@@ -48,6 +48,20 @@ describe("Session", function()
     assert.equal(0, ns.Session.compute(args{ charKey = "Alt-R" }).pending)
   end)
 
+  it("the list holds only the current character's buys, and says who else has some", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Alt-R", 0, args())
+    local mine = ns.Session.compute(args{ charKey = "Alt-R" }).list
+    local main = ns.Session.compute(args()).list
+    assert.equal(#main.ah, #mine.ah); assert.equal(#main.vendor, #mine.vendor)
+    assert.equal(main.ahTotal, mine.ahTotal)
+    assert.equal(1, #mine.others); assert.equal("Main-R", mine.others[1].char)
+    assert.is_true(mine.others[1].items > 0)
+    local none = ns.Session.compute(args{ charKey = "Third-R" }).list
+    assert.equal(0, #none.ah + #none.vendor)
+    assert.same({ "Alt-R", "Main-R" }, { none.others[1].char, none.others[2].char })
+  end)
+
   it("a step met once stays ticked after its items are used or moved", function()
     ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
     g.chars["Main-R"] = g.chars["Main-R"] or {}
