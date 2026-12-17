@@ -3,6 +3,36 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.7.2",
+    date = "2026-12-13",
+    lines = {
+      "The in-game changelog (on login after an update, and the Changelog button in Settings) shows only the newest version's changes.",
+    },
+  },
+  {
+    version = "0.7.1",
+    date = "2026-12-13",
+    lines = {
+      "Release notes on GitHub and CurseForge list only what that release changed, not the whole changelog.",
+    },
+  },
+  {
+    version = "0.7.0",
+    date = "2026-12-13",
+    lines = {
+      "GitHub release downloads hold only the addon: the \"Source code\" zip no longer carries the developer files (tests, tools, docs).",
+    },
+  },
+  {
+    version = "0.6.0",
+    date = "2026-12-12",
+    lines = {
+      "Cheapest Crafting is now **Supply Chain**: it does more than find the cheapest craft. The slash command is `/sc` (or `/supplychain`); `/cc` still works.",
+      "The addon list shows it under **Crafting**.",
+      "Your saved data comes with you: copy `WTF/Account/<ACCOUNT>/SavedVariables/CheapestCrafting.lua` to `SupplyChain.lua` in the same folder before logging in, and Supply Chain takes it over.",
+    },
+  },
+  {
     version = "0.5.2",
     date = "2026-12-12",
     lines = {

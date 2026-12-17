@@ -1,0 +1,32 @@
+# Push a tag to release: v1.2.3 = release, v1.2.3-beta1 = beta, v1.2.3-alpha1 = alpha.
+# This builds the zip (Ace3 from .pkgmeta externals) and the GitHub release only.
+# CurseForge packages the same tag itself through its webhook: nothing here uploads
+# there (-p 0 drops the TOC's CurseForge ID, and no CF_API_KEY is given).
+name: Package and release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # Not actions/checkout: it creates a SHA-1 repository and this one uses SHA-256
+      # objects ("mismatched algorithms"). git clone takes the server's format; full
+      # history and tags are kept for the packager's version and changelog.
+      - name: Clone
+        run: |
+          git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git checkout --detach "$GITHUB_SHA"
+
+      # v2.7.0 or later names Interface 16001 as WoW: Forever.
+      - uses: BigWigsMods/packager@v2.7.0
+        with:
+          args: -p 0

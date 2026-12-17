@@ -85,7 +85,7 @@ function OptionsTable.build(global, profile, api)
   for _, name in ipairs(detected) do sourceValues[name] = SOURCE_LABELS[name] or name end
 
   return {
-    type = "group", name = "Cheapest Crafting",
+    type = "group", name = "Supply Chain",
     args = {
       professions = {
         type = "group", inline = true, order = 1, name = "Professions to Include",
@@ -122,7 +122,7 @@ function OptionsTable.build(global, profile, api)
       },
       resetWindow = {
         type = "execute", order = 8, name = "Reset window position",
-        desc = "Put the Cheapest Crafting window back beside the profession window.",
+        desc = "Put the Supply Chain window back beside the profession window.",
         func = function()
           profile.window = { attached = true }
           if api.resetWindow then api.resetWindow() end

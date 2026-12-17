@@ -54,7 +54,7 @@ describe("in game (fake client)", function()
   describe("minimap button", function()
     it("sits on the minimap edge", function()
       local w = newWorld():login()
-      local b = w.env.CheapestCraftingMinimapButton
+      local b = w.env.SupplyChainMinimapButton
       local _, _, _, x, y = b:GetPoint(1)
       local r = math.sqrt(x * x + y * y)
       assert.is_true(r > 99 and r < 115, "radius " .. r)
@@ -62,22 +62,22 @@ describe("in game (fake client)", function()
 
     it("left-click opens and closes the window, right-click opens Options", function()
       local w = newWorld():login()
-      local b = w.env.CheapestCraftingMinimapButton
+      local b = w.env.SupplyChainMinimapButton
       b:Click("LeftButton"); w:runTimers()
-      assert.is_true(w.env.CheapestCraftingFrame:IsShown())
+      assert.is_true(w.env.SupplyChainFrame:IsShown())
       b:Click("LeftButton"); w:runTimers()
-      assert.is_false(w.env.CheapestCraftingFrame:IsShown())
+      assert.is_false(w.env.SupplyChainFrame:IsShown())
       b:Click("RightButton"); w:runTimers()
       assert.truthy(w.opened[#w.opened]:find("^settings:"))
     end)
   end)
 
-  local function frameText(w) return text(w, "CheapestCraftingFrame") end
-  local function frame(w) return w.env.CheapestCraftingFrame end
+  local function frameText(w) return text(w, "SupplyChainFrame") end
+  local function frame(w) return w.env.SupplyChainFrame end
   local function addToTasks(w)
     Mock.findButton(frame(w), "Add Work Order"):Click(); w:runTimers()
   end
-  local function tab(w, i) w.env["CheapestCraftingFrameTab" .. i]:Click(); w:runTimers() end
+  local function tab(w, i) w.env["SupplyChainFrameTab" .. i]:Click(); w:runTimers() end
   local function choiceCell(w, path, kind)
     return Mock.findAll(frame(w), function(o) return o.ccChoicePath == path and o.ccChoice == kind end)[1]
   end
@@ -123,7 +123,7 @@ describe("in game (fake client)", function()
       w:closeProfession(); w:openProfession(tailoring())
       local _, rel, _, x = f:GetPoint(1)
       assert.equal(w.env.UIParent, rel); assert.equal(40, x)
-      w.options.CheapestCrafting().args.resetWindow.func()
+      w.options.SupplyChain().args.resetWindow.func()
       local _, rel2 = f:GetPoint(1)
       assert.equal(w.env.ProfessionsFrame, rel2)
     end)
@@ -149,16 +149,16 @@ describe("in game (fake client)", function()
 
     it("updates as the quantity is typed, and with the arrows", function()
       local w = chainWorld()
-      local box = w.env.CheapestCraftingQuantity
+      local box = w.env.SupplyChainQuantity
       box:SetText("3")
       box.__scripts.OnTextChanged(box, true)
       w:runTimers()
       assert.equal(3, w.ns.CraftChain.state.quantity)
       assert.is_true(has(frameText(w), "27"))  -- 27 wool cloth
-      w.env.CheapestCraftingQuantityUp:Click(); w:runTimers()
+      w.env.SupplyChainQuantityUp:Click(); w:runTimers()
       assert.equal(4, w.ns.CraftChain.state.quantity); assert.equal("4", box:GetText())
-      w.env.CheapestCraftingQuantityDown:Click(); w:runTimers()
-      w.env.CheapestCraftingQuantityDown:Click(); w:runTimers()
+      w.env.SupplyChainQuantityDown:Click(); w:runTimers()
+      w.env.SupplyChainQuantityDown:Click(); w:runTimers()
       assert.equal(2, w.ns.CraftChain.state.quantity)
       box:SetText(""); box.__scripts.OnTextChanged(box, true); w:runTimers()
       assert.equal(1, w.ns.CraftChain.state.quantity)
@@ -253,7 +253,7 @@ describe("in game (fake client)", function()
 
     it("adds the chain to the Task List; the Shopping List tab lists what to buy", function()
       local w = chainWorld()
-      local box = w.env.CheapestCraftingQuantity
+      local box = w.env.SupplyChainQuantity
       box:SetText("3"); box.__scripts.OnTextChanged(box, true); w:runTimers()
       addToTasks(w)
       assert.is_true(has(w.chat[#w.chat], "Added 3 Double-stitched Woolen Shoulders to the Task List"), w.chat[#w.chat])
@@ -387,7 +387,7 @@ describe("in game (fake client)", function()
     it("does not open for a merchant who sells nothing on the list", function()
       local w = newWorld():login()
       bob(w); w:fire("MERCHANT_SHOW"); w:runTimers()
-      assert.is_true(w.env.CheapestCraftingFrame == nil or not w.env.CheapestCraftingFrame:IsShown())
+      assert.is_true(w.env.SupplyChainFrame == nil or not w.env.SupplyChainFrame:IsShown())
     end)
   end)
 
@@ -430,12 +430,12 @@ describe("in game (fake client)", function()
       assert.is_true(has(frameText(w), "AH total: ~"))
     end)
 
-    it("/cc clearah clears all saved Auction House data", function()
+    it("/sc clearah clears all saved Auction House data", function()
       local w = ahWorld()
       scrape(w)
       w.ns.App.profile.confirmNeedsClick = true
       w.ns.App.notCommodity[THREAD] = true
-      w:slashCmd("cc", "clearah")
+      w:slashCmd("sc", "clearah")
       assert.same({}, w.ns.App.global.scrapes)
       assert.is_false(w.ns.App.profile.confirmNeedsClick)
       assert.same({}, w.ns.App.notCommodity)
@@ -753,7 +753,7 @@ describe("in game (fake client)", function()
     describe("Craft button on a work order", function()
       local function ordered(qty)
         local w = chainWorld()
-        local box = w.env.CheapestCraftingQuantity
+        local box = w.env.SupplyChainQuantity
         box:SetText(tostring(qty)); box.__scripts.OnTextChanged(box, true); w:runTimers()
         choiceCell(w, "4314/2997", "buy"):Click(); w:runTimers()     -- bolts bought: the shoulders craft is all
         addToTasks(w)
@@ -809,7 +809,7 @@ describe("in game (fake client)", function()
 
     it("View Chain shows that work order on the Chain tab: recipe, quantity and choices", function()
       local w = chainWorld()
-      local box = w.env.CheapestCraftingQuantity
+      local box = w.env.SupplyChainQuantity
       box:SetText("3"); box.__scripts.OnTextChanged(box, true); w:runTimers()
       choiceCell(w, "4314/2997", "buy"):Click(); w:runTimers()
       addToTasks(w)
@@ -875,7 +875,7 @@ describe("in game (fake client)", function()
 
     it("warns under the work order when the bags no longer hold what the remaining crafts need", function()
       local w = chainWorld()
-      local box = w.env.CheapestCraftingQuantity
+      local box = w.env.SupplyChainQuantity
       box:SetText("3"); box.__scripts.OnTextChanged(box, true); w:runTimers()
       choiceCell(w, "4314/2997", "buy"):Click(); w:runTimers()   -- bolts bought: the last craft is next
       addToTasks(w)
@@ -914,7 +914,7 @@ describe("in game (fake client)", function()
       assert.is_table(s.byId["craft:Main Smith:2964"])
       w.ns.App.global.overrides["buy:Main Smith:" .. WOOL] = true
       local alt = newWorld{ surname = "Alt" }
-      alt.env.CheapestCraftingDB = w.env.CheapestCraftingDB
+      alt.env.SupplyChainDB = w.env.SupplyChainDB
       alt:login()
       local s2 = alt.ns.App:Compute()
       assert.equal(before, #s2.steps)
@@ -980,7 +980,7 @@ describe("in game (fake client)", function()
 
     it("repairs data saved as Name-, Name-Realm or Name", function()
       local w = newWorld{ realm = "" }
-      w.env.CheapestCraftingDB = { global = { chars = { ["Main-"] = { professions = { Tailoring = { skill = 5 } },
+      w.env.SupplyChainDB = { global = { chars = { ["Main-"] = { professions = { Tailoring = { skill = 5 } },
                                                                        counts = {} },
                                                         ["Main-RPPvP"] = { professions = {}, counts = {} } },
                                               known = { [2964] = { ["Main-"] = true } } } }
@@ -991,11 +991,32 @@ describe("in game (fake client)", function()
       assert.is_true(g.known[2964]["Main Smith"])
     end)
 
+    it("takes over data saved as Cheapest Crafting (CheapestCraftingDB) once", function()
+      local w = newWorld()
+      w.env.CheapestCraftingDB = { global = { chars = { ["Alt Jones"] = { professions = { Tailoring = { skill = 7 } },
+                                                                            counts = {} } } } }
+      w:login()
+      assert.equal(7, w.ns.App.global.chars["Alt Jones"].professions.Tailoring.skill)
+      assert.is_nil(w.env.CheapestCraftingDB)
+      assert.is_table(w.env.SupplyChainDB)
+    end)
+
+    it("keeps Supply Chain data over an old CheapestCraftingDB", function()
+      local w = newWorld()
+      w.env.SupplyChainDB = { global = { chars = { ["Alt Jones"] = { professions = { Tailoring = { skill = 9 } },
+                                                                       counts = {} } } } }
+      w.env.CheapestCraftingDB = { global = { chars = { ["Alt Jones"] = { professions = { Tailoring = { skill = 7 } },
+                                                                            counts = {} } } } }
+      w:login()
+      assert.equal(9, w.ns.App.global.chars["Alt Jones"].professions.Tailoring.skill)
+      assert.is_nil(w.env.CheapestCraftingDB)
+    end)
+
     it("realm clients: falls back to the display realm and never builds Name-", function()
       local w = newWorld{ regional = false, realm = "", displayRealm = "Some Realm" }:login()
       assert.equal("Main-SomeRealm", w.ns.App.charKey)
       local w2 = newWorld{ regional = false, realm = "R" }
-      w2.env.CheapestCraftingDB = { global = { chars = { ["Main-"] = { professions = {}, counts = {} },
+      w2.env.SupplyChainDB = { global = { chars = { ["Main-"] = { professions = {}, counts = {} },
                                                          ["Main-Other"] = { professions = {}, counts = {} } } } }
       w2:login()
       local g = w2.ns.App.global
@@ -1004,7 +1025,7 @@ describe("in game (fake client)", function()
 
     it("Options lists characters by their full name and asks for First Last crafters", function()
       local w = newWorld():login()
-      local t = w.options.CheapestCrafting()
+      local t = w.options.SupplyChain()
       assert.equal("Characters: Main Smith", t.args.professions.args.Tailoring.desc)
       local found = false
       local function walk(n) for _, v in pairs(n.args or {}) do
@@ -1031,24 +1052,35 @@ describe("in game (fake client)", function()
   end)
 
   describe("options and changelog", function()
-    it("/cc options opens the game's settings", function()
+    it("/sc options opens the game's settings", function()
       local w = newWorld():login()
-      w:slashCmd("cc", "options")
+      w:slashCmd("sc", "options")
       assert.truthy(w.opened[#w.opened]:find("^settings:"))
-      assert.is_table(w.options.CheapestCrafting())
+      assert.is_table(w.options.SupplyChain())
     end)
 
-    it("shows the changelog once per version", function()
+    it("/supplychain and the old /cc open the same things as /sc", function()
       local w = newWorld():login()
-      assert.is_true(w.env.CheapestCraftingChangelog:IsShown())
-      assert.is_true(has(text(w, "CheapestCraftingChangelog"), w.ns.Changelog[1].version))
-      local sv = w.env.CheapestCraftingDB
+      w:slashCmd("supplychain", "options")
+      assert.truthy(w.opened[#w.opened]:find("^settings:"))
+      local n = #w.opened
+      w:slashCmd("cc", "options")
+      assert.equal(n + 1, #w.opened)
+    end)
+
+    it("shows the changelog once per version, newest entry only", function()
+      local w = newWorld():login()
+      assert.is_true(w.env.SupplyChainChangelog:IsShown())
+      assert.is_true(has(text(w, "SupplyChainChangelog"), w.ns.Changelog[1].version))
+      assert.is_false(has(text(w, "SupplyChainChangelog"), w.ns.Changelog[2].version))
+      local sv = w.env.SupplyChainDB
       local w2 = newWorld()
-      w2.env.CheapestCraftingDB = sv
+      w2.env.SupplyChainDB = sv
       w2:login()
-      assert.is_true(w2.env.CheapestCraftingChangelog == nil or not w2.env.CheapestCraftingChangelog:IsShown())
+      assert.is_true(w2.env.SupplyChainChangelog == nil or not w2.env.SupplyChainChangelog:IsShown())
       w2:slashCmd("cc", "changelog")
-      assert.is_true(w2.env.CheapestCraftingChangelog:IsShown())
+      assert.is_true(w2.env.SupplyChainChangelog:IsShown())
+      assert.is_false(has(text(w2, "SupplyChainChangelog"), w2.ns.Changelog[2].version))
     end)
   end)
 end)
