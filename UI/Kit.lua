@@ -295,7 +295,7 @@ function Canvas:Arrow(x, y, expanded, onClick)
 end
 
 -- A standard red game button.
-function Canvas:Button(x, y, width, height, text, onClick)
+function Canvas:Button(x, y, width, height, text, onClick, tooltip)
   local b = self:acquire("button", function()
     return CreateFrame("Button", nil, self.content, "UIPanelButtonTemplate")
   end)
@@ -304,8 +304,19 @@ function Canvas:Button(x, y, width, height, text, onClick)
   b:SetText(text)
   b:Enable()
   b:SetScript("OnClick", onClick)
-  b:SetScript("OnEnter", nil)
-  b:SetScript("OnLeave", nil)
+  b.tip = tooltip
+  if tooltip then
+    b:SetMotionScriptsWhileDisabled(true)
+    b:SetScript("OnEnter", function(btn)
+      GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
+      GameTooltip:SetText(btn.tip)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  else
+    b:SetScript("OnEnter", nil)
+    b:SetScript("OnLeave", nil)
+  end
   return b
 end
 

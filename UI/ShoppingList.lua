@@ -43,7 +43,7 @@ end
 local function ahNote(row)
   local parts = {}
   if row.cost == nil then
-    parts[#parts + 1] = Kit.ORANGE .. "no price — scrape at AH|r"
+    parts[#parts + 1] = Kit.ORANGE .. "no price — Get Latest Prices at the AH|r"
   else
     parts[#parts + 1] = (row.approx and (Kit.GREY .. "~|r") or "") .. Kit.Money(row.unitPrice, Kit.GREY)
       .. Kit.GREY .. " each|r"
@@ -63,15 +63,20 @@ local function vendorNote(row)
   return table.concat(parts, "   ")
 end
 
--- At the Auction House: Scrape (and, Task 6, Buy next) on a row at the top, then
--- what the last scrape changed.
+-- At the Auction House: Get Latest Prices (and, Task 6, Buy next) on a row at the top, then
+-- what the last search changed.
+local PRICES_TIP = "Get Latest Prices\n"
+  .. "Searches the Auction House for every item in this character's work orders and saves what is listed, at what price.\n"
+  .. "Your work orders are then re-priced: anything now cheaper to buy than to craft (or the other way round) switches.\n"
+  .. "This is Supply Chain's own search. It does not run or read a TSM, Auctionator or Auctioneer scan."
+
 local function auctionBar(c)
   local ah = App.ah
   if not (ah and ah.open) then return end
   c.y = c.y + 6
   local run = ah.run
-  local label = run and ("Scraping " .. run.done .. "/" .. #run.items .. "…") or "Scrape Auction House"
-  local b = c:Button(8, c.y, 170, 22, label, function() App:ScrapeList() end)
+  local label = run and ("Getting prices " .. run.done .. "/" .. #run.items .. "…") or "Get Latest Prices"
+  local b = c:Button(8, c.y, 170, 22, label, function() App:ScrapeList() end, PRICES_TIP)
   if run then b:Disable() end
 
   -- Buy next: what one click does now.
@@ -109,12 +114,12 @@ local function auctionBar(c)
   local p = ah.prompt
   if p then
     c:Text(8, c.y, CONTENT_WIDTH - 16, Kit.ORANGE .. Kit.ItemName(p.itemID) .. ": " .. ns.Money.format(p.total)
-      .. " is " .. (p.overPct or 0) .. "% above the scraped " .. ns.Money.format(p.baseline) .. "|r",
+      .. " is " .. (p.overPct or 0) .. "% above the earlier price of " .. ns.Money.format(p.baseline) .. "|r",
       { font = GameFontHighlight })
     c.y = c.y + 18
     c:Button(8, c.y, 110, 22, "Buy anyway", function() App:GuardAnswer("buy") end)
     c:Button(122, c.y, 80, 22, "Skip", function() App:GuardAnswer("skip") end)
-    c:Button(206, c.y, 90, 22, "Rescrape", function() App:GuardAnswer("rescrape") end)
+    c:Button(206, c.y, 90, 22, "Check again", function() App:GuardAnswer("rescrape") end)
     c.y = c.y + 28
   end
   for _, line in ipairs(ah.note or {}) do

@@ -21,7 +21,7 @@ bags/bank, mail and crafts; prices through TSM, Auctionator, Auctioneer or its o
 and shows the Supply Chain window (Chain, Task List and Shopping List tabs), Options,
 a minimap button and this changelog on update.
 
-Since 0.4 it also works the Auction House: **Scrape Auction House** for real listing prices
+Since 0.4 it also works the Auction House: **Get Latest Prices** for real listing prices
 (the plans are then worked out again so the cheapest choice wins at every level, the
 finished item included), capture of your own AH searches, **Buy next** with the price guard,
 and the vendor **Buy all from this vendor** button with the same guard.
@@ -55,12 +55,12 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
   at that quantity; **Craft N** crafts what is left of it in one click, once the profession
   window is open and your bags hold the reagents. A red line under a work order says what is short when materials its
   remaining crafts need have left the crafter's bags.
-- At the Auction House the Shopping List opens itself; **Scrape Auction House** at its top
+- At the Auction House the Shopping List opens itself; **Get Latest Prices** at its top
   searches everything your plans use; your plans switch between buying and
   crafting where the prices say so, and a note says what changed. **Buy next** buys the
   next item's missing count, one click per item; when the live price is more than the
-  price guard (Options, default 5%) above the scraped price it asks: Buy anyway / Skip /
-  Rescrape. Auction House prices that aren't exact prices from a scrape in the last 15
+  price guard (Options, default 5%) above the earlier price it asks: Buy anyway / Skip /
+  Check again. Auction House prices that aren't exact prices from a price search in the last 15
   minutes show a `~` in front.
 - At a merchant: **Buy all from this vendor** buys the next item they sell per click, and
   asks first if their price went up by more than the price guard.
