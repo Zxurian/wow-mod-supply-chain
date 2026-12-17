@@ -47,7 +47,9 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
   the chain as a work order, whose tasks are fixed from then on (only their progress changes).
   Drag the window anywhere; Options has "Reset window position".
 - Task List: each line states its total ("Obtain 9 Wool Cloth", "Craft 3 …") with columns
-  Alts (your other characters' bags + bank; hover for each), In Bank, On Hand and Required.
+  Alts (your other characters' bags + bank; hover for each), In Bank (green when there is some to fetch), On Hand and Required.
+  Under an open Obtain line, small lines say where the rest comes from: withdraw from the bank, then buy from which
+  vendor or at the Auction House.
   Steps tick from your bags (not the bank), mail and crafts, and stay ticked once met; at a mailbox,
   **Mail** sends a mail step's items; at a merchant, the Shopping List's **Buy** buttons buy
   what is missing. Adding more combines into the same list. A plan leaves the list once its

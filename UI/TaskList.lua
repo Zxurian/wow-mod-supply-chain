@@ -50,6 +50,38 @@ local function altsTip(altsBy)
   return #lines > 0 and table.concat(lines, "\n") or nil
 end
 
+-- The small grey lines under an open Obtain line: where the rest comes from.
+local SOURCE_LINE = 14
+
+local function sourceLines(step, s, done)
+  if done then return {} end
+  local where
+  local sources = ns.Tasks.sources(step, s.obs, nil)
+  for _, src in ipairs(sources) do
+    if src.kind == "buy" then
+      local _, w = s.ps:buyCost(step.itemID, src.n)
+      where = { source = w }
+      if w == "vendor" then
+        local _, rec = s.ps:vendorUnit(step.itemID)
+        where.vendor, where.zone = rec and rec.vendor, rec and rec.zone
+      end
+    end
+  end
+  local lines = {}
+  for _, src in ipairs(ns.Tasks.sources(step, s.obs, where)) do
+    if src.kind == "bank" then
+      lines[#lines + 1] = "Withdraw " .. src.n .. " from the bank"
+    elseif src.source == "vendor" and src.vendor then
+      lines[#lines + 1] = "Buy " .. src.n .. " from " .. src.vendor .. (src.zone and (" (" .. src.zone .. ")") or "")
+    elseif src.source == "vendor" or src.source == "ah" then
+      lines[#lines + 1] = "Buy " .. src.n .. " at the Auction House"
+    else
+      lines[#lines + 1] = "Buy " .. src.n .. " (no price yet)"
+    end
+  end
+  return lines
+end
+
 function TaskListView:render(c, win)
   win:SetHeader(nil, "Task List")
   local s = App:Compute()
@@ -70,8 +102,10 @@ function TaskListView:render(c, win)
   end
 
   for i, step in ipairs(s.steps) do
-    if i % 2 == 0 then c:Stripe(c.y, ROW) end
     local done = ns.Tasks.isDone(step, s.obs, global.overrides, s.latched)
+    local lines = sourceLines(step, s, done)
+    local rowH = ROW + SOURCE_LINE * #lines
+    if i % 2 == 0 then c:Stripe(c.y, rowH) end
     local ready = done or ns.Tasks.ready(step, s.byId, s.obs, global.overrides, s.latched)
     c:Check(4, c.y + 1, done, function()
       global.overrides[step.id] = not done
@@ -91,6 +125,7 @@ function TaskListView:render(c, win)
     local cells = {}
     for _, col in ipairs(COLS) do
       local value = tostring(cols[col[1]])
+      if col[1] == "bank" and cols.bank > 0 and not done then value = Kit.GREEN .. value .. "|r" end
       if col[1] == "alts" then
         cells.alts = c:Link(c.width - col[3], c.y + 4, COL_W, value, nil, altsTip(cols.altsBy), "RIGHT")
       else
@@ -112,7 +147,10 @@ function TaskListView:render(c, win)
         refreshSoon()
       end, "Ticked by hand. Click to tick automatically again.")
     end
-    c.y = c.y + ROW
+    for k, line in ipairs(lines) do
+      c:Text(54, c.y + ROW - 2 + (k - 1) * SOURCE_LINE, c.width - 54 - 340, Kit.GREY .. line .. "|r")
+    end
+    c.y = c.y + rowH
   end
 
   -- What the list is for: every plan of a recipe added together.
