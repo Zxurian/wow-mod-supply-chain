@@ -126,14 +126,16 @@ function App:Replan(opts)
     lines[#lines + 1] = "Prices changed: " .. table.concat(parts, "; ") .. note .. ". Task List updated."
   end
   local said = {}
-  for _, plan in ipairs(atVendor and {} or report.elsewhere) do
-    local r = self.global.recipes[plan.recipeID]
-    local line = ((r and r.name) or ("Recipe #" .. plan.recipeID))
-      .. " was not re-priced: some of its items are with other characters."
-    if not said[line] then said[line] = true; lines[#lines + 1] = line end
-  end
-  for _, owner in ipairs(atVendor and {} or report.others) do
-    lines[#lines + 1] = owner .. "'s plans were not re-priced — Get Latest Prices on " .. owner .. "."
+  if not atVendor then
+    for _, plan in ipairs(report.elsewhere) do
+      local r = self.global.recipes[plan.recipeID]
+      local line = ((r and r.name) or ("Recipe #" .. plan.recipeID))
+        .. " was not re-priced: some of its items are with other characters."
+      if not said[line] then said[line] = true; lines[#lines + 1] = line end
+    end
+    for _, owner in ipairs(report.others) do
+      lines[#lines + 1] = owner .. "'s plans were not re-priced — Get Latest Prices on " .. owner .. "."
+    end
   end
   for _, line in ipairs(lines) do self:Say(line) end
   if not atVendor then self.ah.note = #lines > 0 and lines or nil end
