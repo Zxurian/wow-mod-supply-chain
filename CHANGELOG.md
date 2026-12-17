@@ -5,6 +5,7 @@ All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newe
 
 ## [0.8.0] - 2026-12-17
 - **Scrape Auction House** is now **Get Latest Prices**, with a tooltip saying what it does (and that it is not a TSM/Auctionator scan).
+- First run: a **Welcome** window says how to start and ticks off each of your professions as you open it (again with /sc welcome or from Options).
 
 ## [0.7.2] - 2026-12-13
 - The in-game changelog (on login after an update, and the Changelog button in Settings) shows only the newest version's changes.

@@ -46,8 +46,14 @@ function Capture.recipeFromSchematic(recipeID, name, profession, schematic)
 end
 
 -- entries = { { recipeID, learned, recipe|nil }, ... }. A linked or guild window
--- records recipes but never changes what this character knows.
-function Capture.storeProfession(global, charKey, entries, linked)
+-- records recipes but never changes what this character knows. profession (optional):
+-- the window's profession; unless linked it is marked opened for the Welcome checklist.
+function Capture.storeProfession(global, charKey, entries, linked, profession)
+  if not linked and profession then
+    local char = ns.DB.ensureChar(global, charKey)
+    char.opened = char.opened or {}
+    char.opened[profession] = true
+  end
   for _, e in ipairs(entries) do
     if e.recipe ~= nil then global.recipes[e.recipeID] = e.recipe end
     if not linked then

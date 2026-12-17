@@ -65,7 +65,7 @@ local function capture()
       C_Timer.After(0, step)
       return
     end
-    ns.Capture.storeProfession(App.global, App.charKey, entries, linked)
+    ns.Capture.storeProfession(App.global, App.charKey, entries, linked, profession)
     recordBop(recipes)
     busy = false
     App:Refresh()

@@ -1,5 +1,5 @@
 -- The Options panel as an AceConfig options table. Pure Lua: no WoW API calls;
--- api = { env, realm, showChangelog = fn, onChange = fn|nil }.
+-- api = { env, realm, showChangelog = fn, showWelcome = fn, onChange = fn|nil }.
 local _, ns = ...
 
 local OptionsTable = {}
@@ -119,6 +119,10 @@ function OptionsTable.build(global, profile, api)
       changelog = {
         type = "execute", order = 7, name = "Changelog",
         func = function() api.showChangelog() end,
+      },
+      welcome = {
+        type = "execute", order = 7.5, name = "Show welcome window",
+        func = function() api.showWelcome() end,
       },
       resetWindow = {
         type = "execute", order = 8, name = "Reset window position",
