@@ -219,15 +219,21 @@ local function pair(c, label, value, opts)
   opts = opts or {}
   local font = opts.font or GameFontHighlight
   local h = opts.height or 18
-  c:Text(24, c.y, 300, label, { font = font, height = h })
+  if opts.tip then
+    c:Link(24, c.y, 300, label, nil, opts.tip)
+  else
+    c:Text(24, c.y, 300, label, { font = font, height = h })
+  end
   c:Text(c.width - 330, c.y, 300, value, { font = font, justify = "RIGHT", height = h })
   c.y = c.y + h + 2
 end
 
 local function drawProfit(c, profit, sell)
   c:Header("Profit")
-  pair(c, "Base crafting cost", Kit.Money(profit.baseCost))
-  pair(c, "Full chain cost", Kit.Money(profit.fullChainCost))
+  pair(c, "First level cost", Kit.Money(profit.baseCost), { tip =
+    "What it costs to craft this if you buy every reagent the recipe itself needs, crafting none of them." })
+  pair(c, "Full chain cost", Kit.Money(profit.fullChainCost), { tip =
+    "Walks the whole craft chain and, for every reagent at every level, takes the cheaper of buying it or crafting it, everything considered." })
   local saved = Kit.Money(profit.saved)
   if profit.saved and profit.saved > 0 then saved = Kit.GREEN .. "+|r" .. Kit.Money(profit.saved, Kit.GREEN) end
   pair(c, "Saved by crafting", saved)
