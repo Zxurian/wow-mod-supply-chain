@@ -10,7 +10,7 @@ local _, ns = ...
 local App = ns.App
 local Kit = ns.Kit
 
-local WIDTH, HEIGHT = 720, 600
+local WIDTH, HEIGHT = 820, 600
 local CONTENT_WIDTH = WIDTH - 50
 local MIN_SIDE_ROOM = 62   -- room for tabs on the profession window's right edge
 local TABS = { "Chain", "Task List", "Shopping List" }

@@ -194,6 +194,30 @@ function Kit.Spinner(parent, name, initial, onChange)
   return box
 end
 
+-- Lets the player pick one of options (strings) for anchor: a context menu with a title
+-- and one radio per option where the client has MenuUtil, else (cycling, like the
+-- Chain tab's crafter cell) the option after current. onPick(option) is called with the pick.
+function Kit.Choose(anchor, title, options, current, onPick)
+  if MenuUtil and MenuUtil.CreateContextMenu then
+    MenuUtil.CreateContextMenu(anchor, function(_, root)
+      root:CreateTitle(title)
+      for _, option in ipairs(options) do
+        root:CreateRadio(option, function(v) return v == current end, function(v)
+          onPick(v)
+          return MenuResponse and MenuResponse.Close
+        end, option)
+      end
+    end)
+    return
+  end
+  if #options == 0 then return end
+  local pick = options[1]
+  for i, option in ipairs(options) do
+    if option == current then pick = options[i % #options + 1] end
+  end
+  onPick(pick)
+end
+
 --------------------------------------------------------------------------------
 -- Canvas: pooled rows of text, icons and buttons laid out top to bottom.
 --------------------------------------------------------------------------------

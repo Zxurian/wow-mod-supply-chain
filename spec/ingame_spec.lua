@@ -871,13 +871,80 @@ describe("in game (fake client)", function()
       addToTasks(w)
       w:slashCmd("cc")
       local t = frameText(w)
-      assert.is_true(has(t, "Craft 1 Double-stitched Woolen Shoulders on Main Smith"), t)
+      assert.is_true(has(t, "Craft 1 Double-stitched Woolen Shoulders"), t)
+      assert.is_false(has(t, "on Main Smith"), t); assert.is_false(has(t, "(Main Smith)"), t)
       assert.is_false(has(t, "×"))
       assert.is_true(has(t, "Obtain 9 Wool Cloth"), t)
-      for _, head in ipairs({ "Alts", "In Bank", "On Hand", "Required" }) do assert.is_true(has(t, head), head) end
+      for _, head in ipairs({ "Character", "Alts", "In Bank", "On Hand", "Required" }) do assert.is_true(has(t, head), head) end
       assert.is_true(has(t, "Work Orders"), t); assert.is_true(has(t, "1 Double-stitched Woolen Shoulders"), t)
       Mock.findButton(frame(w), "Remove"):Click(); w:runTimers()
       assert.is_true(has(frameText(w), "No tasks"))
+    end)
+
+    describe("Character column", function()
+      local function withAlt()
+        local w = chainWorld()
+        local g = w.ns.App.global
+        g.chars["Alt-R"] = { professions = { Tailoring = { skill = 100 } } }
+        g.known[2964]["Alt-R"] = true
+        g.includedProfessions.Tailoring = true
+        addToTasks(w)
+        w:slashCmd("cc")
+        return w
+      end
+      local function cell(w, id) return w.ns.TaskListView.cells[id].char end
+
+      it("says who does each line; Obtain and Craft lines can be changed", function()
+        local w = withAlt()
+        local c = cell(w, "craft:Main Smith:2964")
+        assert.equal(w.ns.Kit.YELLOW .. "Main Smith|r", c:GetText())
+        assert.equal("Click to choose who does this", c.tip)
+        assert.equal("Click to choose who does this", cell(w, "buy:Main Smith:" .. WOOL).tip)
+      end)
+
+      it("clicking the bolt craft lists who knows it; picking Alt sends the work there", function()
+        local w = withAlt()
+        cell(w, "craft:Main Smith:2964"):Click(); w:runTimers()
+        local menu = w.menu
+        assert.is_table(menu); assert.equal("Who crafts Bolt of Woolen Cloth?", menu.title)
+        local names = {}
+        for i, r in ipairs(menu.radios) do names[i] = r.text end
+        assert.same({ "Alt-R", "Main Smith" }, names)
+        assert.is_true(menu.radios[2].selected); assert.is_false(menu.radios[1].selected)
+        menu.radios[1].pick(); w:runTimers()
+        local s = w.ns.App:Compute()
+        assert.is_nil(s.byId["craft:Main Smith:2964"]); assert.is_table(s.byId["craft:Alt-R:2964"])
+        assert.is_table(s.byId["mail:Main Smith>Alt-R:" .. WOOL])
+        assert.is_table(s.byId["mail:Alt-R>Main Smith:" .. BOLT])
+        local t = frameText(w)
+        assert.is_true(has(t, "Mail 9 Wool Cloth to Alt-R"), t)
+        assert.equal("Alt-R", cell(w, "mail:Alt-R>Main Smith:" .. BOLT):GetText())
+      end)
+
+      it("picking another buyer moves the Obtain line to them", function()
+        local w = withAlt()
+        cell(w, "buy:Main Smith:" .. WOOL):Click(); w:runTimers()
+        assert.equal("Who obtains Wool Cloth?", w.menu.title)
+        w.menu.radios[1].pick(); w:runTimers()
+        assert.is_table(w.ns.App:Compute().byId["buy:Alt-R:" .. WOOL])
+      end)
+
+      it("without MenuUtil a click moves to the next candidate", function()
+        local w = withAlt()
+        w.env.MenuUtil = nil
+        cell(w, "craft:Main Smith:2964"):Click(); w:runTimers()
+        assert.is_table(w.ns.App:Compute().byId["craft:Alt-R:2964"])
+      end)
+
+      it("can't be changed once the line has started: the tip says why", function()
+        local w = withAlt()
+        w.bags[WOOL] = 2; w:fire("BAG_UPDATE_DELAYED"); w:runTimers()
+        w:slashCmd("cc")
+        local c = cell(w, "buy:Main Smith:" .. WOOL)
+        assert.equal("Main Smith", c:GetText()); assert.equal("Already started", c.tip)
+        c:Click(); w:runTimers()
+        assert.is_nil(w.menu)
+      end)
     end)
 
     it("picking another recipe in the profession window switches back to the Chain tab", function()

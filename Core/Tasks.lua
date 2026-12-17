@@ -51,7 +51,8 @@ function Tasks.sort(list)
 end
 
 -- planned: Planner.solveAll result (usually one plan); ctx: Session.context.
--- step.plans holds plan.id (plan.recipeID when the plan has no id).
+-- step.plans holds plan.id (plan.recipeID when the plan has no id). An item is bought
+-- by plan.buyers[itemID] when set (then mailed on), else by the plan's owner.
 function Tasks.generate(planned, ctx)
   local list, byId = {}, {}
   local guildies = ctx.guildies or {}
@@ -93,16 +94,18 @@ function Tasks.generate(planned, ctx)
   local spare = {}
 
   -- Returns the ids of the steps after which holder has the node's items.
-  local function walk(node, holder, owner, planID, parent)
+  -- buyers = plan.buyers: { [itemID] = charKey } who buys an item (default: the owner).
+  local function walk(node, holder, owner, planID, parent, buyers)
     local item = node.itemID
     if node.choice ~= "craft" then
-      local step = add("buy:" .. owner .. ":" .. item, { kind = "buy", char = owner, itemID = item },
+      local buyer = (buyers and buyers[item]) or owner
+      local step = add("buy:" .. buyer .. ":" .. item, { kind = "buy", char = buyer, itemID = item },
                        node.needed, nil, node.depth, PHASE_BUY, planID)
-      if parent and parent.crafter == owner and parent.crafts > 0 then
+      if parent and parent.crafter == buyer and parent.crafts > 0 then
         step.uses = step.uses or {}
         step.uses[parent.recipeID] = node.needed / parent.crafts
       end
-      local mail = deliver(owner, holder, item, node.needed, node.depth, PHASE_IN, planID, { step.id })
+      local mail = deliver(buyer, holder, item, node.needed, node.depth, PHASE_IN, planID, { step.id })
       return { mail or step.id }
     end
 
@@ -126,7 +129,7 @@ function Tasks.generate(planned, ctx)
     if (node.crafts or 0) > 0 then
       local crafter = node.crafter
       local inputs = {}
-      for _, c in ipairs(node.children or {}) do union(inputs, walk(c, crafter, owner, planID, node)) end
+      for _, c in ipairs(node.children or {}) do union(inputs, walk(c, crafter, owner, planID, node, buyers)) end
       local made
       if not guildies[crafter] then
         local craft = add("craft:" .. crafter .. ":" .. node.recipeID,
@@ -152,7 +155,7 @@ function Tasks.generate(planned, ctx)
 
   for _, s in ipairs(planned.solved or {}) do
     local owner = s.plan.owner or ctx.current
-    walk(s.result.actual, owner, owner, s.plan.id or s.plan.recipeID)
+    walk(s.result.actual, owner, owner, s.plan.id or s.plan.recipeID, nil, s.plan.buyers)
   end
   return Tasks.sort(list)
 end

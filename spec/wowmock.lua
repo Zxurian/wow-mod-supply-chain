@@ -340,6 +340,20 @@ function M.new(data)
     env.GameTooltip.__fields[m] = noop
   end
   env.GameTooltip.SetText = function(_, text) w.tooltip = text end
+  -- Context menus (Blizzard_Menu): the last one opened is w.menu = { owner, title,
+  -- radios = { { text, data, selected, pick() } } }.
+  env.MenuUtil = { CreateContextMenu = function(owner, generator)
+    local menu = { owner = owner, radios = {} }
+    local root = {}
+    function root:CreateTitle(text) menu.title = text end
+    function root:CreateRadio(text, isSelected, setSelected, data)
+      menu.radios[#menu.radios + 1] = { text = text, data = data, selected = isSelected(data) and true or false,
+                                        pick = function() return setSelected(data) end }
+    end
+    generator(owner, root)
+    w.menu = menu
+    return menu
+  end }
   env.UISpecialFrames = {}
   env.ButtonFrameTemplate_HidePortrait = noop
   env.PanelTemplates_SetNumTabs = function(frame, n) frame.numTabs = n end

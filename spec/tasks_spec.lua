@@ -72,6 +72,28 @@ describe("Tasks.generate", function()
     for _, s in ipairs(steps) do assert.is_nil(s.id:match("^craft:Bob%-R:")) end
   end)
 
+  it("buys an item on the character plan.buyers names, and mails it to who needs it", function()
+    local plan = ns.Plans.add(store, 3840, 1, {}, {}, "Main-R", 0)
+    plan.buyers = { [2589] = "Alt-R" }
+    local steps = generate()
+    assert.is_nil(find(steps, "buy:Main-R:2589"))
+    local buy = find(steps, "buy:Alt-R:2589")
+    assert.equal("Alt-R", buy.char); assert.equal(4, buy.quantity)
+    assert.is_nil(buy.uses)                                  -- Main crafts the bolts, not the buyer
+    local mail = find(steps, "mail:Alt-R>Main-R:2589")
+    assert.equal(4, mail.quantity); assert.same({ "buy:Alt-R:2589" }, mail.after)
+    assert.is_not_nil(find(steps, "buy:Main-R:2320"))
+  end)
+
+  it("a buyer who also crafts with the item counts it as used", function()
+    w.db.known[2963] = { ["Alt-R"] = true }
+    local plan = ns.Plans.add(store, 3840, 1, {}, {}, "Main-R", 0)
+    plan.buyers = { [2589] = "Alt-R" }
+    local steps = generate()
+    assert.same({ [2963] = 2 }, find(steps, "buy:Alt-R:2589").uses)
+    assert.is_nil(find(steps, "mail:Main-R>Alt-R:2589")); assert.is_nil(find(steps, "mail:Alt-R>Main-R:2589"))
+  end)
+
   it("mails an owned intermediate from where it is to the alt who needs it", function()
     -- Gadget (Main): 2x Widget crafted by Main (1 craft, 1 spare after Gear takes it),
     -- Gear crafted by Alt needs 1 Widget -> the spare Widget is mailed Main -> Alt.

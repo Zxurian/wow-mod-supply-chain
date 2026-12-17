@@ -176,6 +176,9 @@ function DB.renameChar(global, from, to)
     for path, who in pairs(plan.crafterChoices or {}) do
       if who == from then plan.crafterChoices[path] = to end
     end
+    for itemID, who in pairs(plan.buyers or {}) do
+      if who == from then plan.buyers[itemID] = to end
+    end
     for _, step in ipairs(plan.steps or {}) do
       for _, field in ipairs({ "char", "from", "to" }) do
         if step[field] == from then step[field] = to end

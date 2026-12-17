@@ -13,6 +13,7 @@ All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newe
 - Chain tab: "Base crafting cost" is now **First level cost**; it and **Full chain cost** explain themselves on hover.
 - Chain tab: the AH sell price, sell total and profit lines are gone; Supply Chain is about the supply chain and what a batch costs to make.
 - The Shopping List shows only what the character you're on has to buy, so it no longer opens at the Auction House on an alt with nothing to buy there.
+- Task List: a **Character** column says who does each line. Click it on an Obtain or Craft line to choose someone else: only characters who can do it are offered (for crafts, those who know the recipe), and the work order is worked out again around them.
 
 ## [0.7.2] - 2026-12-13
 - The in-game changelog (on login after an update, and the Changelog button in Settings) shows only the newest version's changes.
