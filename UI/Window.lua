@@ -196,14 +196,16 @@ local function showWithProfessions()
   Window:create()
   local f = Window.frame
   local wasShown = f:IsShown()
-  Window.tab = Window.TAB_CHAIN
-  PanelTemplates_SetTab(f, Window.tab)
   if not wasShown then
+    Window.tab = Window.TAB_CHAIN
+    PanelTemplates_SetTab(f, Window.tab)
     f:SetHeight(math.max(400, ProfessionsFrame:GetHeight() or HEIGHT))
     App:PlaceMain()
     f:Show()
     Window.withProfessions = true
   else
+    -- Already open: keep its tab. The recipe the profession window selects as it opens mustn't switch it.
+    Window.keepTabUntil = GetTime() + 1
     App:PlaceMain()
     Window:render()
   end

@@ -314,7 +314,8 @@ App:OnEnableDo(function(app)
     local S = CraftChain.state
     S.choices, S.crafterChoices, S.expanded = {}, {}, {}
     -- Another recipe picked: an open window goes back to the Chain tab to show it.
-    if Window.frame and Window.frame:IsShown() and Window.tab ~= Window.TAB_CHAIN then
+    if Window.frame and Window.frame:IsShown() and Window.tab ~= Window.TAB_CHAIN
+       and GetTime() >= (Window.keepTabUntil or 0) then
       Window.tab = Window.TAB_CHAIN
       PanelTemplates_SetTab(Window.frame, Window.tab)
     end
