@@ -338,6 +338,52 @@ describe("in game (fake client)", function()
                     { itemID = THREAD, count = 5 } }, w.bought)
     end)
 
+    local function said(w, needle)
+      for _, line in ipairs(w.chat) do if has(line, needle) then return true end end
+      return false
+    end
+    local function boltVendor(w, price)
+      w.merchant = { name = "Vendor Bob", faction = "Alliance", items = {
+        { itemID = BOLT, info = { name = "Bolt of Woolen Cloth", price = price, stackCount = 1, numAvailable = -1,
+                                  hasExtendedCost = false, isPurchasable = true } } } }
+    end
+
+    it("a vendor selling bolts cheaper than crafting them switches the work order to buying them", function()
+      local w = chainWorld()
+      addToTasks(w)
+      boltVendor(w, 100)
+      w:fire("MERCHANT_SHOW"); w:runTimers()
+      assert.is_true(said(w, "Prices changed: Bolt of Woolen Cloth is now cheaper to buy"))
+      assert.is_false(said(w, "were not re-priced"))
+      tab(w, 2)
+      local t = frameText(w)
+      assert.is_true(has(t, "Obtain 3 Bolt of Woolen Cloth"), t)
+      assert.is_false(has(t, "Craft 3 Bolt"), t)
+      tab(w, 3)
+      assert.is_true(has(frameText(w), "Vendor Bob"), frameText(w))
+    end)
+
+    it("says nothing at a second visit to the same vendor", function()
+      local w = chainWorld()
+      addToTasks(w)
+      boltVendor(w, 100)
+      w:fire("MERCHANT_SHOW"); w:runTimers()
+      w:fire("MERCHANT_CLOSED"); w:runTimers()
+      local n = #w.chat
+      w:fire("MERCHANT_SHOW"); w:runTimers()
+      assert.equal(n, #w.chat)
+    end)
+
+    it("does not say other characters' plans were not re-priced at a vendor", function()
+      local w = chainWorld()
+      addToTasks(w)
+      for _, plan in pairs(w.ns.App.global.store.plans) do plan.owner = "Alt Smith" end
+      addToTasks(w)
+      boltVendor(w, 100)
+      w:fire("MERCHANT_SHOW"); w:runTimers()
+      assert.is_false(said(w, "were not re-priced"))
+    end)
+
     local function bobBoth(w, threadPrice)
       w.merchant = { name = "Vendor Bob", faction = "Alliance", items = {
         { itemID = THREAD, info = { name = "Fine Thread", price = threadPrice or 100, stackCount = 1, numAvailable = -1,

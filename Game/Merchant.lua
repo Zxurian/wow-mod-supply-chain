@@ -10,6 +10,14 @@ LibStub("AceEvent-3.0"):Embed(Merchant)
 
 App.merchantItems = nil
 
+-- Whether any work order belongs to the character logged in.
+local function ownsPlan()
+  for _, plan in pairs(App.global.store.plans) do
+    if plan.owner == App.charKey then return true end
+  end
+  return false
+end
+
 local function capture()
   local vendor = UnitName("npc")
   if not vendor or not GetMerchantNumItems then return end
@@ -17,17 +25,23 @@ local function capture()
   local faction = UnitFactionGroup("npc") or "Neutral"
   local now = time()
   local vendors = App.global.vendors
-  local items = {}
+  local items, changed = {}, {}
   for i = 1, GetMerchantNumItems() do
     local info = C_MerchantFrame.GetItemInfo(i)
     local itemID = GetMerchantItemID(i)
     local rec = ns.Capture.merchantRecord(info, itemID, vendor, zone, faction, now)
     if rec then
-      ns.VendorDB.record(vendors, itemID, rec)
+      if ns.VendorDB.record(vendors, itemID, rec) then changed[#changed + 1] = itemID end
       items[itemID] = i
     end
   end
   App.merchantItems = items
+  if #changed > 0 and ownsPlan() then
+    local reachable = App:ReachableItems()
+    for _, itemID in ipairs(changed) do
+      if reachable[itemID] then App:Replan({ atVendor = true }); return end
+    end
+  end
   App:Refresh()
 end
 
