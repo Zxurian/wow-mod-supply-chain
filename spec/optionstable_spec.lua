@@ -51,7 +51,7 @@ describe("OptionsTable.build", function()
     local o = build().args.priceGuardPct
     assert.equal("range", o.type); assert.equal(0, o.min); assert.equal(100, o.max); assert.equal(1, o.step)
     assert.equal(5, o.get({}))
-    assert.equal("Stop and ask before buying when the live price is more than this % above the scraped (or known vendor) price.", o.desc)
+    assert.equal("Stop and ask before buying when the live price is more than this % above the earlier price (from Get Latest Prices, or what the vendor charged before).", o.desc)
     o.set({}, 35); assert.equal(35, profile.priceGuardPct)
   end)
 

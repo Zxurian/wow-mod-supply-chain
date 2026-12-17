@@ -8,7 +8,7 @@ ns.OptionsTable = OptionsTable
 local GREY = "|cff888888"
 
 local SOURCE_LABELS = { TSM = "TradeSkillMaster", Auctionator = "Auctionator", Auctioneer = "Auctioneer",
-                        Builtin = "Built-in (scrapes and your own AH searches)" }
+                        Builtin = "Built-in (Get Latest Prices and your own AH searches)" }
 
 local function sortedKeys(t)
   local out = {}
@@ -102,7 +102,7 @@ function OptionsTable.build(global, profile, api)
       },
       priceGuardPct = {
         type = "range", order = 4, name = "Price guard %", min = 0, max = 100, step = 1,
-        desc = "Stop and ask before buying when the live price is more than this % above the scraped (or known vendor) price.",
+        desc = "Stop and ask before buying when the live price is more than this % above the earlier price (from Get Latest Prices, or what the vendor charged before).",
         get = function() return profile.priceGuardPct end,
         set = function(_, v) profile.priceGuardPct = v; changed() end,
       },
