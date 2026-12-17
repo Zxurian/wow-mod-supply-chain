@@ -22,7 +22,7 @@ local BUILD = {
 }
 
 local MARKERS = {
-  loop = "loop", depth = "depth limit", noprice = "no price — scrape at AH", guildie = "guildie can craft",
+  loop = "loop", depth = "depth limit", noprice = "no price — Get Latest Prices at the AH", guildie = "guildie can craft",
 }
 local SELECTED = { 1, 0.82, 0, 0.18 }
 

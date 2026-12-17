@@ -1,4 +1,4 @@
--- The Auction House: "Scrape Auction House" (one search at a time, each sent when the
+-- The Auction House: "Get Latest Prices" (one search at a time, each sent when the
 -- last one's results arrive or the search throttle is ready again), passive capture of
 -- the commodity searches you run yourself, and re-solving the plans after a scrape.
 -- Nothing runs on a schedule: only events, clicks and a one-off timeout per search.
@@ -131,7 +131,7 @@ function App:Replan()
     if not said[line] then said[line] = true; lines[#lines + 1] = line end
   end
   for _, owner in ipairs(report.others) do
-    lines[#lines + 1] = owner .. "'s plans were not re-priced — scrape on " .. owner .. "."
+    lines[#lines + 1] = owner .. "'s plans were not re-priced — Get Latest Prices on " .. owner .. "."
   end
   for _, line in ipairs(lines) do self:Say(line) end
   self.ah.note = #lines > 0 and lines or nil
@@ -139,17 +139,17 @@ function App:Replan()
   return report
 end
 
--- "Scrape Auction House": every item of this character's plans, then re-solve.
+-- "Get Latest Prices": every item of this character's plans, then re-solve.
 function App:ScrapeList()
   if self.ShowMain then self:ShowMain(ns.Window.TAB_SHOPPING) end
   local items = ns.Scrape.itemsFor(self.global, self.charKey, MAX_DEPTH)
   if #items == 0 then
-    self:Say("Nothing to scrape: add a recipe to the Task List first.")
+    self:Say("Nothing to price: add a work order first.")
     return
   end
   self.ah.note = nil
   self:ScrapeItems(items, function(run)
-    self:Say("Scraped " .. run.done .. " items.")
+    self:Say("Got the latest prices for " .. run.done .. " items.")
     self:Replan()
   end)
 end

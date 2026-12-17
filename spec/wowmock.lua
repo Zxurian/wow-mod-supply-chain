@@ -338,6 +338,7 @@ function M.new(data)
     env.GameTooltip.__fields = env.GameTooltip.__fields or {}
     env.GameTooltip.__fields[m] = noop
   end
+  env.GameTooltip.SetText = function(_, text) w.tooltip = text end
   env.UISpecialFrames = {}
   env.ButtonFrameTemplate_HidePortrait = noop
   env.PanelTemplates_SetNumTabs = function(frame, n) frame.numTabs = n end

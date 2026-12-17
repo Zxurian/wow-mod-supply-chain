@@ -6,6 +6,7 @@ ns.Changelog = {
     version = "0.8.0",
     date = "2026-12-17",
     lines = {
+      "**Scrape Auction House** is now **Get Latest Prices**, with a tooltip saying what it does (and that it is not a TSM/Auctionator scan).",
     },
   },
   {
