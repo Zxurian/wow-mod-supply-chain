@@ -56,6 +56,12 @@ local function heading(c, col, text, justify)
   c:Text(col.x, c.y, col.w, text, { font = GameFontNormalSmall, justify = justify or "RIGHT" })
 end
 
+-- Hover text for what buying qty costs: where the price is from, and its age.
+function CraftChain:buyTip(itemID, qty)
+  if not self.source then return nil end
+  return ns.ChainView.priceTip(self.source(itemID, qty), self.adapterName, Kit.Age)
+end
+
 -- One Buy or Craft cost cell. kind: "buy"|"craft".
 function CraftChain:costCell(c, y, row, kind, cost, opts)
   local col = COL[kind]
@@ -68,8 +74,10 @@ function CraftChain:costCell(c, y, row, kind, cost, opts)
   local text = Kit.Money(cost, numColor)
   if opts.approx then text = "~" .. text end   -- an AH estimate, not a recent scrape
   if opts.selected then c:Box(col.x + 4, y, col.w - 2, ROW - 1, unpack(SELECTED)) end
+  local tip = opts.tip
   if opts.choosable then
-    local tip = kind == "buy" and "Click to buy this" or "Click to craft this"
+    local action = kind == "buy" and "Click to buy this" or "Click to craft this"
+    tip = tip and (tip .. "\n" .. action) or action
     local b = c:Link(col.x, y + 2, col.w, text, function()
       self.state.choices[row.path] = kind
       Window:redraw()
@@ -77,7 +85,7 @@ function CraftChain:costCell(c, y, row, kind, cost, opts)
     b.ccChoicePath, b.ccChoice = row.path, kind
     b.ccSelected, b.ccCheaper = opts.selected and true or false, opts.cheaper and true or false
   else
-    c:Text(col.x, y + 2, col.w, text, { justify = "RIGHT" })
+    c:Link(col.x, y + 2, col.w, text, nil, tip, "RIGHT")
   end
 end
 
@@ -132,11 +140,13 @@ function CraftChain:drawRow(c, row, byPath, index)
   if idle then choice, cheaper = nil, nil end
   self:costCell(c, y, row, "buy", node.buyCost, {
     cheaper = cheaper == "buy" and node.buyCost ~= nil, selected = choice == "buy", choosable = choosable,
-    approx = self.approx and self.approx(node.itemID, node.needed) })
+    approx = self.approx and self.approx(node.itemID, node.needed),
+    tip = self:buyTip(node.itemID, node.needed) })
   if node.recipeID then
     self:costCell(c, y, row, "craft", node.craftCost, {
       cheaper = craftable and cheaper == "craft" and node.craftCost ~= nil,
-      selected = choice == "craft" and craftable, choosable = choosable })
+      selected = choice == "craft" and craftable, choosable = choosable,
+      tip = "Craft: the cheapest way to make it, buying or crafting each reagent" })
   end
 
   local showCrafter = not isRoot and node.recipeID and node.choice == "craft" and node.crafter
@@ -158,7 +168,7 @@ function CraftChain:drawRow(c, row, byPath, index)
 end
 
 -- The Cheapest Build List: what to buy for this chain, as a table.
-local function drawBuildList(c, build, leftovers)
+local function drawBuildList(c, build, leftovers, tipFor)
   c:Header("Cheapest Build List")
   if #build.rows == 0 then
     c:Text(8, c.y, c.width - 16, Kit.GREY .. "Nothing to buy — everything is crafted from what you have.|r")
@@ -180,9 +190,10 @@ local function drawBuildList(c, build, leftovers)
       local from = r.source == "vendor" and "Vendor" or (r.source == "ah" and "AH" or (Kit.ORANGE .. "?|r"))
       c:Text(BUILD.source.x, y + 2, BUILD.source.w, from, { justify = "RIGHT" })
       local approx = r.approx and "~" or ""
-      c:Text(BUILD.each.x, y + 2, BUILD.each.w, approx .. Kit.Money(r.unit), { justify = "RIGHT" })
-      c:Text(BUILD.total.x, y + 2, BUILD.total.w, r.toBuy > 0 and (approx .. Kit.Money(r.cost)) or (Kit.GREY .. "—|r"),
-             { justify = "RIGHT" })
+      local tip = tipFor(r.itemID, r.toBuy > 0 and r.toBuy or r.quantity)
+      c:Link(BUILD.each.x, y + 2, BUILD.each.w, approx .. Kit.Money(r.unit), nil, tip, "RIGHT")
+      c:Link(BUILD.total.x, y + 2, BUILD.total.w, r.toBuy > 0 and (approx .. Kit.Money(r.cost)) or (Kit.GREY .. "—|r"),
+             nil, tip, "RIGHT")
       c.y = c.y + ROW
     end
     c:Divider(c.y + 1)
@@ -272,12 +283,14 @@ function CraftChain:render(c, win)
 
   self.unclaimed = {}
   self.approx = chain.approx
+  self.source = chain.source
+  self.adapterName = ns.PriceSources.resolve(App.profile.priceSource, _G)
   for id, n in pairs(chain.inventory or {}) do self.unclaimed[id] = n end
   local byPath = nodeIndex(result.market, {})
   local rows = ns.ChainView.rows(result, S.expanded, function(id) return App:NameOf(id) end)
   for i, row in ipairs(rows) do self:drawRow(c, row, byPath, i) end
 
-  drawBuildList(c, chain.build, result.leftovers)
+  drawBuildList(c, chain.build, result.leftovers, function(id, qty) return self:buyTip(id, qty) end)
   drawProfit(c, chain.profit, chain.sell)
 end
 
