@@ -26,6 +26,7 @@ Core\Money.lua
 Core\DB.lua
 Core\VendorDB.lua
 Core\Capture.lua
+Core\Welcome.lua
 Core\Obs.lua
 Core\PriceSources.lua
 Core\Session.lua
@@ -47,3 +48,4 @@ UI\TaskList.lua
 UI\Minimap.lua
 UI\Options.lua
 UI\Changelog.lua
+UI\Welcome.lua

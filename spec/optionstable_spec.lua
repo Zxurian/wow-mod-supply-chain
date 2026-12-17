@@ -82,6 +82,15 @@ describe("OptionsTable.build", function()
     assert.is_nil(g.guildies["Bob-R"])
   end)
 
+  it("has a Show welcome window button", function()
+    local n = 0
+    local t = ns.OptionsTable.build(g, profile, { env = {}, realm = "R", showChangelog = function() end,
+                                                  showWelcome = function() n = n + 1 end })
+    assert.equal("Show welcome window", t.args.welcome.name)
+    t.args.welcome.func()
+    assert.equal(1, n)
+  end)
+
   it("asks for First Last crafters on regional-name clients", function()
     local t = ns.OptionsTable.build(g, profile, { env = {}, realm = "R", regional = true,
                                                   showChangelog = function() end })

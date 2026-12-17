@@ -95,6 +95,17 @@ describe("Capture", function()
     end)
   end)
 
+  describe("storeProfession opened", function()
+    it("marks the profession opened unless linked", function()
+      ns.Capture.storeProfession(g, "Main-R", {}, true, "Tailoring")
+      assert.is_nil(g.chars["Main-R"])
+      ns.Capture.storeProfession(g, "Main-R", {}, false, "Tailoring")
+      assert.is_true(g.chars["Main-R"].opened.Tailoring)
+      ns.Capture.storeProfession(g, "Main-R", {}, false)
+      assert.same({ Tailoring = true }, g.chars["Main-R"].opened)
+    end)
+  end)
+
   describe("merchantRecord", function()
     local function info(t)
       local base = { name = "Thread", price = 10, stackCount = 1, numAvailable = -1,
