@@ -3,6 +3,12 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.8.0",
+    date = "2026-12-17",
+    lines = {
+    },
+  },
+  {
     version = "0.7.2",
     date = "2026-12-13",
     lines = {
