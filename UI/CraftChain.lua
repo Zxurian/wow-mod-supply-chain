@@ -1,5 +1,5 @@
 -- Chain tab of the Supply Chain window: the reagent tree for the recipe selected
--- in the profession window, the Cheapest Build List, the profit panel and "Add to
+-- in the profession window, the Cheapest Build List, the cost panel and "Add to
 -- Task List". Click a Buy or Craft cost to choose it for that line (the chosen one
 -- has a gold box; the cheaper one is green).
 local _, ns = ...
@@ -214,7 +214,7 @@ local function drawBuildList(c, build, leftovers, tipFor)
   end
 end
 
--- Label left, value right (the profit panel).
+-- Label left, value right (the cost panel).
 local function pair(c, label, value, opts)
   opts = opts or {}
   local font = opts.font or GameFontHighlight
@@ -228,8 +228,8 @@ local function pair(c, label, value, opts)
   c.y = c.y + h + 2
 end
 
-local function drawProfit(c, profit, sell)
-  c:Header("Profit")
+local function drawCost(c, profit)
+  c:Header("Cost")
   pair(c, "First level cost", Kit.Money(profit.baseCost), { tip =
     "What it costs to craft this if you buy every reagent the recipe itself needs, crafting none of them." })
   pair(c, "Full chain cost", Kit.Money(profit.fullChainCost), { tip =
@@ -237,21 +237,6 @@ local function drawProfit(c, profit, sell)
   local saved = Kit.Money(profit.saved)
   if profit.saved and profit.saved > 0 then saved = Kit.GREEN .. "+|r" .. Kit.Money(profit.saved, Kit.GREEN) end
   pair(c, "Saved by crafting", saved)
-  local source = sell.source == "adapter" and ns.PriceSources.resolve(App.profile.priceSource, _G) or sell.source
-  local meta = {}
-  if source then meta[#meta + 1] = source end
-  if sell.age then meta[#meta + 1] = Kit.Age(sell.age) .. " old" end
-  local metaText = #meta > 0 and (Kit.GREY .. " (" .. table.concat(meta, ", ") .. ")|r") or ""
-  pair(c, "AH sell price" .. metaText, Kit.Money(sell.unit) .. Kit.GREY .. " each|r")
-  pair(c, "AH sell total (" .. profit.quantityMade .. ")", Kit.Money(profit.sellTotal))
-  c.y = c.y + 2
-  c:Divider(c.y)
-  c.y = c.y + 4
-  local value = Kit.Money(profit.profit)
-  if profit.profit ~= nil then value = Kit.Money(profit.profit, profit.profit >= 0 and Kit.GREEN or Kit.RED) end
-  pair(c, "Profit", value, { font = GameFontNormalLarge, height = 22 })
-  c:Text(c.width - 330, c.y - 2, 300, Kit.GREY .. "after 5% AH cut|r", { font = GameFontDisableSmall, justify = "RIGHT" })
-  c.y = c.y + 18
 end
 
 function CraftChain:render(c, win)
@@ -297,7 +282,7 @@ function CraftChain:render(c, win)
   for i, row in ipairs(rows) do self:drawRow(c, row, byPath, i) end
 
   drawBuildList(c, chain.build, result.leftovers, function(id, qty) return self:buyTip(id, qty) end)
-  drawProfit(c, chain.profit, chain.sell)
+  drawCost(c, chain.profit)
 end
 
 Window.views[Window.TAB_CHAIN] = CraftChain

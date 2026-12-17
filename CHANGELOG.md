@@ -11,6 +11,7 @@ All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newe
 - Opening a profession while the Supply Chain window is already open no longer switches it to the Chain tab (picking a recipe still does).
 - Task List: under each Obtain line, small lines say where the rest comes from (withdraw from the bank, buy from which vendor or at the AH); In Bank is green when there is some to fetch.
 - Chain tab: "Base crafting cost" is now **First level cost**; it and **Full chain cost** explain themselves on hover.
+- Chain tab: the AH sell price, sell total and profit lines are gone; Supply Chain is about the supply chain and what a batch costs to make.
 
 ## [0.7.2] - 2026-12-13
 - The in-game changelog (on login after an update, and the Changelog button in Settings) shows only the newest version's changes.
