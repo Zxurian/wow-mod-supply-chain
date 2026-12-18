@@ -741,6 +741,15 @@ function World:openAH()
     local f = newObj(self, "Frame", "AuctionHouseFrame", env.UIParent)
     f:SetSize(800, 540)
     f.__shown = false
+    -- The AH's own search bar: records what the addon asks it to search (w.ah.searches).
+    local w_ah = self.ah
+    w_ah.searches, w_ah.startSearches, w_ah.modes = {}, 0, {}
+    f.SearchBar = {
+      SetSearchText = function(_, text) table.insert(w_ah.searches, text) end,
+      StartSearch = function() w_ah.startSearches = w_ah.startSearches + 1 end,
+    }
+    f.SetDisplayMode = function(_, mode) table.insert(w_ah.modes, mode) end
+    env.AuctionHouseFrameDisplayMode = { Buy = "Buy" }
     env.AuctionHouseFrame = f
     self:fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
   end

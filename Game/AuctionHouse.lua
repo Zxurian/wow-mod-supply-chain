@@ -45,6 +45,31 @@ end
 
 local function nameOf(itemID) return App:NameOf(itemID) or ("Item #" .. itemID) end
 
+-- Searches an item in the Auction House's own search bar (the Shopping List's click).
+-- Calling the bar's methods is all it does; no Blizzard frame is changed.
+function App:SearchAH(itemID)
+  if not App.ah.open then return false end
+  local name = App:NameOf(itemID)
+  if not name then
+    self:Say("Item #" .. itemID .. " isn't loaded yet: click again in a moment.")
+    return false
+  end
+  local frame = AuctionHouseFrame
+  local bar = frame and frame.SearchBar
+  if bar and bar.SetSearchText and bar.StartSearch then
+    pcall(function()
+      if frame.SetDisplayMode and AuctionHouseFrameDisplayMode and AuctionHouseFrameDisplayMode.Buy then
+        frame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
+      end
+      bar:SetSearchText('"' .. name .. '"')
+      bar:StartSearch()
+    end)
+    return true
+  end
+  self:Say("Search the Auction House for " .. name .. ".")
+  return false
+end
+
 local searchToken = 0
 local sendNext
 
