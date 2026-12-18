@@ -268,16 +268,18 @@ end
 
 -- Works out a plan's tasks again from what is left to make: products already crafted
 -- are taken off the quantity, with bags and bank (a.inventory) counted as owned. Per-line
--- Buy/Craft choices are dropped (cheapest wins); chosen crafters and buyers are kept.
--- Returns the worked-out copy (the plan itself is not changed), or nil when nothing is left.
-local function rebuild(global, plan, a)
+-- Buy/Craft choices are dropped (cheapest wins) unless keepChoices; chosen crafters and
+-- buyers are kept. Returns the worked-out copy (the plan itself is not changed), or nil
+-- when nothing is left.
+local function rebuild(global, plan, a, keepChoices)
   local recipe = global.recipes[plan.recipeID]
   local made = 0
   if not plan.rootBuy then
     local byChar = global.obs.crafted[plan.owner]
     made = math.min(plan.quantity, ((byChar and byChar[plan.recipeID]) or 0) * (recipe.output.min or 1))
   end
-  local scratch = { id = plan.id, recipeID = plan.recipeID, quantity = plan.quantity - made, choices = {},
+  local scratch = { id = plan.id, recipeID = plan.recipeID, quantity = plan.quantity - made,
+                    choices = keepChoices and (plan.choices or {}) or {},
                     crafterChoices = plan.crafterChoices, buyers = plan.buyers, owner = plan.owner,
                     order = plan.order }
   if scratch.quantity <= 0 then return nil end
@@ -291,8 +293,8 @@ local function rebuild(global, plan, a)
   return scratch
 end
 
--- Puts a rebuilt copy's tasks into the plan: the old steps' observations are used up,
--- and ticks of steps that changed no longer hold.
+-- Puts a rebuilt copy's tasks (and the choices it was solved with) into the plan: the
+-- old steps' observations are used up, and ticks of steps that changed no longer hold.
 local function adopt(global, plan, scratch)
   local oldQty = {}
   for _, st in ipairs(plan.steps or {}) do oldQty[st.id] = st.quantity end
@@ -305,7 +307,7 @@ local function adopt(global, plan, scratch)
     end
   end
   for _, k in ipairs({ "steps", "reserved", "rootStep", "rootCrafts", "rootBuy" }) do plan[k] = scratch[k] end
-  plan.quantity, plan.choices = scratch.quantity, {}
+  plan.quantity, plan.choices = scratch.quantity, scratch.choices
   dropStaleOverrides(global)
 end
 
@@ -415,7 +417,8 @@ function Session.canReassign(global, step, charKey, obs)
 end
 
 -- Has `to` do a buy or craft line instead, and works its work orders out again around
--- them (as a price change does). a: as for freeze. Returns ok, reason (see canReassign).
+-- them (as a price change does, but keeping the work order's Chain-tab Buy/Craft
+-- choices). a: as for freeze. Returns ok, reason (see canReassign).
 function Session.reassign(global, step, to, a)
   local ok, why = Session.canReassign(global, step, a.charKey)
   if not ok then return false, why end
@@ -431,8 +434,8 @@ function Session.reassign(global, step, to, a)
       -- Every line of this recipe the step's crafter makes, as the work order is solved now.
       local ps = Session.prices(global, a.faction, a.adapter, a.now)
       local tree = ns.ChainSolver.solve{ recipeID = plan.recipeID, quantity = plan.quantity, db = global,
-                                         ctx = Session.context(global, plan.owner), prices = ps, choices = {},
-                                         crafterChoices = plan.crafterChoices }.market
+                                         ctx = Session.context(global, plan.owner), prices = ps,
+                                         choices = plan.choices or {}, crafterChoices = plan.crafterChoices }.market
       plan.crafterChoices = plan.crafterChoices or {}
       local function walk(node)
         if node.depth > 0 and node.recipeID == step.recipeID and node.crafter == step.char then
@@ -442,7 +445,7 @@ function Session.reassign(global, step, to, a)
       end
       walk(tree)
     end
-    local scratch = rebuild(global, plan, a)
+    local scratch = rebuild(global, plan, a, true)
     if scratch then
       adopt(global, plan, scratch)
     else
