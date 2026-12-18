@@ -938,7 +938,7 @@ describe("in game (fake client)", function()
 
       it("can't be changed once the line has started: the tip says why", function()
         local w = withAlt()
-        w.bags[WOOL] = 2; w:fire("BAG_UPDATE_DELAYED"); w:runTimers()
+        w:fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 2964); w:runTimers()   -- wool used in a bolt
         w:slashCmd("cc")
         local c = cell(w, "buy:Main Smith:" .. WOOL)
         assert.equal("Main Smith", c:GetText()); assert.equal("Already started", c.tip)

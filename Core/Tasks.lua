@@ -237,6 +237,18 @@ function Tasks.progress(step, obs)
   return have, done, target
 end
 
+-- How far a step has got for deciding whether it has started: a buy step counts only
+-- items already mailed on or crafted with (items in the bags may be leftovers, or
+-- another work order's); other steps use progress.
+function Tasks.started(step, obs)
+  if step.kind ~= "buy" then return (Tasks.progress(step, obs)) end
+  obs = obs or {}
+  local n = 0
+  for _, byItem in pairs((obs.sent and obs.sent[step.char]) or {}) do n = n + (byItem[step.itemID] or 0) end
+  for recipeID, perCraft in pairs(step.uses or {}) do n = n + get(obs.crafted, step.char, recipeID) * perCraft end
+  return math.floor(n)
+end
+
 -- How many of the step's item its character has in the bank (as last seen).
 function Tasks.inBank(step, obs)
   if step.itemID == nil then return 0 end

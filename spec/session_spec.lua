@@ -486,9 +486,50 @@ describe("Session.candidates and reassign", function()
                 { ns.Session.canReassign(g, step("buy:Main-R:2589"), "Alt-R") })
   end)
 
+  it("an Obtain line whose items are only in the bags can still be reassigned", function()
+    local plan = ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    g.chars["Main-R"].counts = { [2589] = 1 }
+    assert.is_true(ns.Session.reassign(g, step("buy:Main-R:2589"), "Alt-R", args()))
+    assert.is_table(ids(plan)["buy:Alt-R:2589"])
+  end)
+
+  it("moving a buy to an alt who holds some leaves the work order changeable and re-priceable", function()
+    local plan = ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    g.chars["Alt-R"].counts = { [2589] = 2 }
+    assert.is_true(ns.Session.reassign(g, step("buy:Main-R:2589"), "Alt-R", args()))
+    assert.is_true(ns.Session.canReassign(g, step("buy:Main-R:2320"), "Main-R"))
+    g.scrapes[2996] = scrape(15)
+    local r = ns.Session.replan(g, args())
+    assert.same({}, r.elsewhere); assert.equal(1, #r.changed)
+    g.scrapes[2996] = scrape(30)
+    ns.Session.replan(g, args())
+    assert.is_table(ids(plan)["buy:Alt-R:2589"])
+    assert.is_true(ns.Session.reassign(g, step("buy:Alt-R:2589"), "Main-R", args()))
+    assert.is_table(ids(plan)["buy:Main-R:2589"]); assert.is_nil(ids(plan)["buy:Alt-R:2589"])
+  end)
+
+  it("is refused when the line's items were already mailed on", function()
+    g.known[2963] = { ["Alt-R"] = true }
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    ns.Obs.addSent(g.obs, "Main-R", "Alt-R", 2589, 1)
+    assert.same({ false, "Already started" }, { ns.Session.reassign(g, step("buy:Main-R:2589"), "Third-R", args()) })
+  end)
+
+  it("leaves no new choice behind when nothing is left to work out", function()
+    local plan = ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    g.known[2963]["Alt-R"] = true
+    local craft = step("craft:Main-R:2963")
+    local buy = step("buy:Main-R:2320")
+    ns.Obs.addCrafted(g.obs, "Main-R", 3840, 1)               -- the product is made
+    assert.is_true(ns.Session.reassign(g, craft, "Alt-R", args()))
+    assert.is_nil(plan.crafterChoices["4307/2996"])
+    ns.Session.reassign(g, buy, "Alt-R", args())
+    assert.is_nil(plan.buyers)
+  end)
+
   it("is refused once the line has started or is ticked", function()
     ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
-    g.chars["Main-R"].counts = { [2589] = 1 }
+    ns.Obs.addCrafted(g.obs, "Main-R", 2963, 1)              -- linen used in a bolt
     local ok, why = ns.Session.reassign(g, step("buy:Main-R:2589"), "Alt-R", args())
     assert.is_false(ok); assert.equal("Already started", why)
     g.overrides["buy:Main-R:2320"] = true

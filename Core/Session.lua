@@ -243,7 +243,7 @@ end
 local function workElsewhere(plan, obs)
   for _, st in ipairs(plan.steps or {}) do
     local away = st.kind == "mail" or st.kind == "await" or st.char ~= plan.owner
-    if away and ns.Tasks.progress(st, obs) > 0 then return true end
+    if away and ns.Tasks.started(st, obs) > 0 then return true end
   end
   return false
 end
@@ -376,6 +376,12 @@ function Session.candidates(global, step, charKey)
   return out
 end
 
+local function copy(t)
+  local out = {}
+  for k, v in pairs(t) do out[k] = v end
+  return out
+end
+
 local function plansOf(global, step)
   local out = {}
   for _, id in ipairs(step.plans or {}) do
@@ -399,7 +405,7 @@ function Session.canReassign(global, step, charKey, obs)
     end
   end
   obs = obs or ns.Obs.forTasks(global)
-  if ns.Tasks.progress(step, obs) > 0 or ns.Tasks.isDone(step, obs, global.overrides, global.latched) then
+  if ns.Tasks.started(step, obs) > 0 or ns.Tasks.isDone(step, obs, global.overrides, global.latched) then
     return false, "Already started"
   end
   for _, plan in ipairs(plans) do
@@ -415,6 +421,9 @@ function Session.reassign(global, step, to, a)
   if not ok then return false, why end
   if to == step.char then return true end
   for _, plan in ipairs(plansOf(global, step)) do
+    local oldBuyers, oldChoices = plan.buyers, plan.crafterChoices
+    plan.buyers = oldBuyers and copy(oldBuyers)
+    plan.crafterChoices = oldChoices and copy(oldChoices)
     if step.kind == "buy" then
       plan.buyers = plan.buyers or {}
       plan.buyers[step.itemID] = to ~= plan.owner and to or nil
@@ -434,7 +443,11 @@ function Session.reassign(global, step, to, a)
       walk(tree)
     end
     local scratch = rebuild(global, plan, a)
-    if scratch then adopt(global, plan, scratch) end
+    if scratch then
+      adopt(global, plan, scratch)
+    else
+      plan.buyers, plan.crafterChoices = oldBuyers, oldChoices   -- nothing left to make: no change
+    end
   end
   return true
 end
