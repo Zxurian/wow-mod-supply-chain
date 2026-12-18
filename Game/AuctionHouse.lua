@@ -168,7 +168,8 @@ function App:Replan(opts)
   return report
 end
 
--- "Get Latest Prices": every item of this character's plans, then re-solve.
+-- "Get Latest Prices": every item of this character's plans and the items other
+-- characters' plans have it buy, then re-solve.
 function App:ScrapeList()
   if self.ShowMain then self:ShowMain(ns.Window.TAB_SHOPPING) end
   local items = ns.Scrape.itemsFor(self.global, self.charKey, MAX_DEPTH)
