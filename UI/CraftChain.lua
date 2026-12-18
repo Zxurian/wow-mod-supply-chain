@@ -11,14 +11,15 @@ local ROW = 20
 local INDENT = 14
 
 -- Reagent tree columns (x from the content's left edge, widths).
+-- Both tables end at the content's right edge (770), in line with the cost values.
 local COL = {
-  name = { x = 4, w = 280 }, need = { x = 288, w = 70 }, buy = { x = 366, w = 96 },
-  craft = { x = 470, w = 96 }, crafter = { x = 578, w = 92 },
+  name = { x = 4, w = 380 }, need = { x = 388, w = 70 }, buy = { x = 466, w = 96 },
+  craft = { x = 570, w = 96 }, crafter = { x = 678, w = 92 },
 }
 -- Cheapest Build List columns.
 local BUILD = {
-  item = { x = 4, w = 250 }, need = { x = 258, w = 50 }, have = { x = 312, w = 50 }, toBuy = { x = 366, w = 60 },
-  source = { x = 432, w = 66 }, each = { x = 502, w = 78 }, total = { x = 584, w = 84 },
+  item = { x = 4, w = 350 }, need = { x = 358, w = 50 }, have = { x = 412, w = 50 }, toBuy = { x = 466, w = 60 },
+  source = { x = 532, w = 66 }, each = { x = 602, w = 78 }, total = { x = 684, w = 84 },
 }
 
 local MARKERS = {

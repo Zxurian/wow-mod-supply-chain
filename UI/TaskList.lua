@@ -67,12 +67,22 @@ local function charCell(c, y, step, s)
   if not ok then return c:Link(c.width - CHAR_X, y, CHAR_W, step.char, nil, why) end
   local name = step.itemID and Kit.ItemName(step.itemID) or recipeName(step.recipeID)
   local title = (step.kind == "buy" and "Who obtains " or "Who crafts ") .. name .. "?"
+  local tip = "Click to choose who does this"
+  if step.kind == "craft" then
+    -- A guildie's craft becomes Mail and Waiting on lines, which can't be changed.
+    for _, char in ipairs(ns.Session.candidates(App.global, step, App.charKey)) do
+      if not (App.global.chars and App.global.chars[char]) then
+        tip = tip .. "\nA craft given to a guildie can't be changed back here."
+        break
+      end
+    end
+  end
   return c:Link(c.width - CHAR_X, y, CHAR_W, Kit.YELLOW .. step.char .. "|r", function(btn)
     local options = ns.Session.candidates(App.global, step, App.charKey)
     Kit.Choose(btn, title, options, step.char, function(to)
       if to ~= step.char then App:Later(function() App:ReassignStep(step, to) end) end
     end)
-  end, "Click to choose who does this")
+  end, tip)
 end
 
 local function altsTip(altsBy)

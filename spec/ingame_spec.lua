@@ -83,6 +83,21 @@ describe("in game (fake client)", function()
   end
 
   describe("Chain tab", function()
+    it("the tree and Cheapest Build List columns reach the right edge, like the cost values", function()
+      local w = chainWorld()
+      local function edge(label)
+        local fs = Mock.findAll(frame(w), function(o) return o.__text == label end)[1]
+        assert.is_table(fs, label)
+        local _, rel, _, x = fs:GetPoint(fs:GetNumPoints())
+        return x + fs:GetWidth(), rel
+      end
+      local crafter, content = edge("Crafter")
+      local width, total = content:GetWidth(), edge("Total")
+      assert.is_number(width)
+      assert.is_true(crafter >= width - 4 and crafter <= width, "Crafter ends at " .. crafter .. " of " .. width)
+      assert.is_true(total >= width - 4 and total <= width, "Total ends at " .. total .. " of " .. width)
+    end)
+
     it("opens beside the profession window, clear of its side tabs", function()
       local w = chainWorld()
       local f = frame(w)
@@ -554,6 +569,13 @@ describe("in game (fake client)", function()
       assert.equal(2, w.ah.startSearches)
     end)
 
+    it("when the AH's search bar errors, it says what to search for instead", function()
+      local w = ahWorld()
+      w.env.AuctionHouseFrame.SearchBar.StartSearch = function() error("search bar changed") end
+      assert.is_false(w.ns.App:SearchAH(WOOL))
+      assert.is_true(chatHas(w, "Search the Auction House for Wool Cloth."))
+    end)
+
     it("an item that isn't loaded yet says so instead of searching", function()
       local w = ahWorld()
       w.items[WOOL] = nil
@@ -929,6 +951,18 @@ describe("in game (fake client)", function()
         local c = cell(w, "craft:Main Smith:2964")
         assert.equal(w.ns.Kit.YELLOW .. "Main Smith|r", c:GetText())
         assert.equal("Click to choose who does this", c.tip)
+        assert.equal("Click to choose who does this", cell(w, "buy:Main Smith:" .. WOOL).tip)
+      end)
+
+      it("a craft cell offering guildies says a guildie's craft can't be changed back here", function()
+        local w = chainWorld()
+        w.ns.App.global.guildies["Bob-R"] = { Tailoring = true }
+        w.ns.App.global.includedProfessions.Tailoring = true
+        addToTasks(w)
+        w:slashCmd("cc")
+        local tip = cell(w, "craft:Main Smith:2964").tip
+        assert.is_true(has(tip, "Click to choose who does this"), tostring(tip))
+        assert.is_true(has(tip, "can't be changed back here"), tip)
         assert.equal("Click to choose who does this", cell(w, "buy:Main Smith:" .. WOOL).tip)
       end)
 
