@@ -64,7 +64,7 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
   window is open and your bags hold the reagents. A red line under a work order says what is short when materials its
   remaining crafts need have left the crafter's bags.
 - The Shopping List covers only the character you are on (an empty one says who else has things to buy). At the Auction House it opens itself when that character has AH items; click an item's name or icon there to search it in the Auction House; **Get Latest Prices** at its top
-  searches everything your plans use; your plans switch between buying and
+  searches everything your plans use (and what other characters' work orders have this one buy); your plans switch between buying and
   crafting where the prices say so, and a note says what changed. **Buy next** buys the
   next item's missing count, one click per item; when the live price is more than the
   price guard (Options, default 5%) above the earlier price it asks: Buy anyway / Skip /
