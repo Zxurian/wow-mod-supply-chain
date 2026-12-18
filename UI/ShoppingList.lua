@@ -17,11 +17,17 @@ ns.ShoppingWindow = ShoppingWindow
 local function itemRow(c, row, note, index, grey)
   if index % 2 == 0 then c:Stripe(c.y, ROW) end
   local y = c.y
-  c:Icon(6, y + 3, 26, row.itemID)
+  local search = App.ah.open and function() App:SearchAH(row.itemID) end or nil
+  c:Icon(6, y + 3, 26, row.itemID, search)
   local name = Kit.ItemName(row.itemID)
   local qty = grey and row.need or row.toBuy
   local title = grey and (Kit.GREY .. name .. "|r") or name
-  c:Text(40, y + 2, 230, title, { font = GameFontHighlight })
+  if search then
+    c:Link(40, y + 2, 230, title, search, "Click to search the Auction House for this", "LEFT",
+           { font = GameFontHighlight })
+  else
+    c:Text(40, y + 2, 230, title, { font = GameFontHighlight })
+  end
   c:Text(270, y + 2, 50, (grey and Kit.GREY or "") .. qty .. (grey and "|r" or ""), { justify = "RIGHT" })
   if not grey then
     local cost = Kit.Money(row.cost)

@@ -273,7 +273,7 @@ function Canvas:Text(x, y, width, text, opts)
 end
 
 -- Item icon with the item tooltip on hover.
-function Canvas:Icon(x, y, size, itemID)
+function Canvas:Icon(x, y, size, itemID, onClick)
   local b = self:acquire("icon", function()
     local f = CreateFrame("Button", nil, self.content)
     f.icon = f:CreateTexture(nil, "ARTWORK")
@@ -289,6 +289,7 @@ function Canvas:Icon(x, y, size, itemID)
     return f
   end)
   b.itemID = itemID
+  b:SetScript("OnClick", onClick)   -- icons are pooled: always reset
   b:SetSize(size, size)
   b:SetPoint("TOPLEFT", self.content, "TOPLEFT", x, -y)
   b.icon:SetTexture(Kit.ItemIcon(itemID))
