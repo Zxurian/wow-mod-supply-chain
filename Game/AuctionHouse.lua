@@ -57,14 +57,14 @@ function App:SearchAH(itemID)
   local frame = AuctionHouseFrame
   local bar = frame and frame.SearchBar
   if bar and bar.SetSearchText and bar.StartSearch then
-    pcall(function()
+    local searched = pcall(function()
       if frame.SetDisplayMode and AuctionHouseFrameDisplayMode and AuctionHouseFrameDisplayMode.Buy then
         frame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
       end
       bar:SetSearchText('"' .. name .. '"')
       bar:StartSearch()
     end)
-    return true
+    if searched then return true end
   end
   self:Say("Search the Auction House for " .. name .. ".")
   return false

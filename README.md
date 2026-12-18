@@ -50,10 +50,11 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
   Character (who does it), Alts (your other characters' bags + bank; hover for each), In Bank (green when there is some to fetch), On Hand and Required.
   Click the Character of an Obtain or Craft line to choose someone else: any of your characters for an Obtain line
   (it moves to their Shopping List), and for a Craft line your characters who know the recipe (profession ticked in
-  Options) or guildies set up for it; the work order is worked out again around them (its Chain-tab Buy/Craft choices are kept). It can't be changed on another
-  character's work order, once the line has started (for an Obtain line: some of its items mailed on or crafted with;
-  items just sitting in the bags don't count), or when some of the work order's items are already on another
-  character (the tooltip says which); the work order's own character always makes its final item.
+  Options) or guildies set up for it (a craft given to a guildie can't be changed back from the Task List); the work
+  order is worked out again around them (its Chain-tab Buy/Craft choices are kept). It can't be changed (hover it to
+  see why) on another character's work order, once the line has started (for an Obtain line: some of its items
+  mailed on or crafted with; items just sitting in the bags don't count), or when some of the work order's items are
+  already on another character; the work order's own character always makes its final item.
   Under an open Obtain line, small lines say where the rest comes from: withdraw from the bank, then buy from which
   vendor or at the Auction House.
   Steps tick from your bags (not the bank), mail and crafts, and stay ticked once met; at a mailbox,
