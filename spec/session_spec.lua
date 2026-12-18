@@ -455,6 +455,30 @@ describe("Session.candidates and reassign", function()
     assert.is_table(step("craft:Alt-R:2963"))
   end)
 
+  it("keeps the work order's Chain choices when a line is reassigned", function()
+    local plan = ns.Session.addPlan(g, 3840, 1, { ["4307/2996"] = "buy" }, {}, "Main-R", 0, args())
+    assert.is_table(ids(plan)["buy:Main-R:2996"])
+    assert.is_true(ns.Session.reassign(g, step("buy:Main-R:2320"), "Alt-R", args()))
+    local s = ids(plan)
+    assert.is_table(s["buy:Alt-R:2320"])
+    assert.equal(2, s["buy:Main-R:2996"].quantity)   -- still bought, though crafting is cheaper
+    assert.is_nil(s["craft:Main-R:2963"])
+    assert.same({ ["4307/2996"] = "buy" }, plan.choices)
+  end)
+
+  it("reassigns a craft line that is there because of a Chain choice", function()
+    g.known[2963]["Alt-R"] = true
+    g.scrapes[2996] = scrape(5)                         -- buying the bolts is cheaper
+    local plan = ns.Session.addPlan(g, 3840, 1, { ["4307/2996"] = "craft" }, {}, "Main-R", 0, args())
+    assert.is_table(ids(plan)["craft:Main-R:2963"])
+    assert.is_true(ns.Session.reassign(g, step("craft:Main-R:2963"), "Alt-R", args()))
+    local s = ids(plan)
+    assert.is_nil(s["craft:Main-R:2963"])
+    assert.equal(2, s["craft:Alt-R:2963"].crafts)
+    assert.equal("Alt-R", plan.crafterChoices["4307/2996"])
+    assert.same({ ["4307/2996"] = "craft" }, plan.choices)
+  end)
+
   it("reassigning a buy moves it to the new buyer's Shopping List", function()
     local plan = ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
     assert.is_true(ns.Session.reassign(g, step("buy:Main-R:2589"), "Alt-R", args()))
