@@ -16,3 +16,10 @@ function Versioning.latest(changelog)
   local newest = changelog and changelog[1]
   return newest and { newest } or {}
 end
+
+-- CHANGELOG.md inline markup as WoW colour codes: **bold** in gold, `code` in pale green.
+function Versioning.markup(text)
+  text = text:gsub("%*%*(.-)%*%*", "|cffffd100%1|r")
+  text = text:gsub("`(.-)`", "|cff9fdf9f%1|r")
+  return text
+end
