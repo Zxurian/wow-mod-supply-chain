@@ -4,22 +4,33 @@
 --   Script:  lua tools/gen_changelog.lua CHANGELOG.md Changelog.lua [RELEASE_NOTES.md]
 --   Module:  require("tools.gen_changelog").generate(markdownString) -> luaSourceString
 --            require("tools.gen_changelog").releaseNotes(markdownString) -> markdownString
--- CHANGELOG.md format: newest first, "## [x.y.z] - YYYY-MM-DD" headings, "- " bullet lines.
+-- CHANGELOG.md format: newest first, "## [x.y.z] - YYYY-MM-DD" headings, "- " bullet lines,
+-- optionally grouped under "### Group" headings (lines before the first one form an untitled group).
 local M = {}
 
 local HEADER = "-- GENERATED from CHANGELOG.md by tools/gen_changelog.lua. Do not edit.\n"
 
 function M.parse(md)
-  local entries, current = {}, nil
+  local entries, current, section = {}, nil, nil
   for line in (md .. "\n"):gmatch("([^\n]*)\n") do
     line = line:gsub("\r$", "")
     local version, date = line:match("^##%s*%[([^%]]+)%]%s*%-%s*(%S+)")
+    local title = line:match("^###%s+(.-)%s*$")
     if version then
-      current = { version = version, date = date, lines = {} }
+      current, section = { version = version, date = date, sections = {} }, nil
       entries[#entries + 1] = current
+    elseif current and title then
+      section = { title = title, lines = {} }
+      current.sections[#current.sections + 1] = section
     elseif current then
       local bullet = line:match("^%-%s+(.*)$")
-      if bullet then current.lines[#current.lines + 1] = bullet end
+      if bullet then
+        if not section then
+          section = { lines = {} }
+          current.sections[#current.sections + 1] = section
+        end
+        section.lines[#section.lines + 1] = bullet
+      end
     end
   end
   return entries
@@ -28,9 +39,15 @@ end
 function M.generate(md)
   local out = { HEADER, "local _, ns = ...\n\nns.Changelog = {\n" }
   for _, e in ipairs(M.parse(md)) do
-    out[#out + 1] = string.format("  {\n    version = %q,\n    date = %q,\n    lines = {\n", e.version, e.date)
-    for _, l in ipairs(e.lines) do
-      out[#out + 1] = string.format("      %q,\n", l)
+    out[#out + 1] = string.format("  {\n    version = %q,\n    date = %q,\n    sections = {\n", e.version, e.date)
+    for _, sec in ipairs(e.sections) do
+      out[#out + 1] = "      {\n"
+      if sec.title then out[#out + 1] = string.format("        title = %q,\n", sec.title) end
+      out[#out + 1] = "        lines = {\n"
+      for _, l in ipairs(sec.lines) do
+        out[#out + 1] = string.format("          %q,\n", l)
+      end
+      out[#out + 1] = "        },\n      },\n"
     end
     out[#out + 1] = "    },\n  },\n"
   end

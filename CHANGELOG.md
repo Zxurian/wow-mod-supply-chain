@@ -3,15 +3,37 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.8.1] - 2026-12-19
+### Changelog
+- This window is easier to read: changes are grouped by where they show up, with **highlighted** names and coloured bullets.
+
+### Task List
+- Changing who does a line keeps the Buy or Craft choices you made on the Chain tab.
+- Hovering a craft line that offers guildies warns that a craft given to a guildie can't be changed back there.
+
+### Shopping and the Auction House
+- **Get Latest Prices** includes items another character's work order has handed to you to buy.
+- If the Auction House search bar can't be filled in, chat says what to search for.
+
+### Chain tab
+- The tree and Cheapest Build List line up with the cost values on the right.
+
 ## [0.8.0] - 2026-12-17
-- First run: a **Welcome** window says how to start and ticks off each of your professions as you open it (open it again with /sc welcome or from Options).
-- **Scrape Auction House** is now **Get Latest Prices**, with a tooltip saying what it does (and that it is not a TSM/Auctionator scan).
-- Chain tab: hover a Buy or Craft cost (or a Cheapest Build List price) to see where it comes from (which vendor, Get Latest Prices or your price addon) and how old it is.
-- Chain tab: "Base crafting cost" is now **First level cost**; it and **Full chain cost** explain themselves on hover.
-- Chain tab: the AH sell price, sell total and profit lines are gone; Supply Chain is about the supply chain and what a batch costs to make.
+### New
+- A **Welcome** window on first run says how to start and ticks off each of your professions as you open it (open it again with `/sc welcome` or from Options).
+
+### Chain tab
+- Hover a Buy or Craft cost (or a Cheapest Build List price) to see where it comes from (which vendor, Get Latest Prices or your price addon) and how old it is.
+- "Base crafting cost" is now **First level cost**; it and **Full chain cost** explain themselves on hover.
+- The AH sell price, sell total and profit lines are gone; Supply Chain is about the supply chain and what a batch costs to make.
 - Opening a profession while the Supply Chain window is already open no longer switches it to the Chain tab (picking a recipe still does).
-- Task List: a **Character** column says who does each line. Click it on an Obtain or Craft line to choose someone else: only characters who can do it are offered (for crafts, those who know the recipe), and the work order is worked out again around them.
-- Task List: under each Obtain line, small lines say where the rest comes from (withdraw from the bank, buy from which vendor or at the Auction House); In Bank is green when there is some to fetch.
+
+### Task List
+- A **Character** column says who does each line. Click it on an Obtain or Craft line to choose someone else: only characters who can do it are offered (for crafts, those who know the recipe), and the work order is worked out again around them.
+- Under each Obtain line, small lines say where the rest comes from (withdraw from the bank, buy from which vendor or at the Auction House); In Bank is green when there is some to fetch.
+
+### Shopping and the Auction House
+- **Scrape Auction House** is now **Get Latest Prices**, with a tooltip saying what it does (and that it is not a TSM/Auctionator scan).
 - Visiting a vendor who sells something your work orders use re-prices them: an item now cheaper from that vendor than crafted (or from the Auction House) switches, and the Shopping List says where to buy it.
 - The Shopping List shows only what the character you're on has to buy, so it no longer opens at the Auction House on an alt with nothing to buy there.
 - At the Auction House, click an item on the Shopping List to search for it there.
