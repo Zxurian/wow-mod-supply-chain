@@ -110,6 +110,16 @@ make changelog  # regenerate Changelog.lua from CHANGELOG.md
 Bump `## Version` in the TOC, add the CHANGELOG entry, commit, then push a tag. The tag
 sets the release type: `v0.6.0-alpha1` → alpha, `v0.6.0-beta1` → beta, `v0.6.0` → release.
 
+Local builds, exactly as a release ships them, are kept side by side in `.release/`. Each
+holds `SupplyChain/` (a drop-in folder for `Interface/AddOns/`) and its zip. Both kinds
+need `make libs` and a clean, committed tree, and a folder that exists is never rebuilt:
+
+- **Test build**, whenever the addon is ready to test: bump the patch or minor version
+  (TOC `## Version`, a CHANGELOG entry, `make changelog`), commit, then `make package` →
+  `.release/<version>/`. Each test build gets a new version.
+- **Release**: `make release TAG=v0.6.0-alpha1` checks the tag matches the TOC version,
+  creates and pushes the tag, then mirrors what went to GitHub in `.release/<tag>/`.
+
 - **CurseForge** packages the tag itself: the repository's webhook tells CurseForge about
   the push, and CurseForge builds the file from `.pkgmeta` (Ace3 externals,
   `RELEASE_NOTES.md` as the changelog). Nothing in this repository uploads to CurseForge.
