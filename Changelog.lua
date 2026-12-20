@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.10.7",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Supply Chain window",
+        lines = {
+          "Fixed an error at login or reload (\"Cannot assign script handler for 'onclick'\") when making the side tab on the profession window.",
+        },
+      },
+    },
+  },
+  {
     version = "0.10.6",
     date = "2026-12-20",
     sections = {

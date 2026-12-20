@@ -380,22 +380,22 @@ function Window:syncProfessionTab()
   if tab.SelectedTexture then tab.SelectedTexture:SetShown(picked) end
 end
 
--- The game's side-tab template, when this client has it.
-local function templateInfo()
-  local info = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo(TAB_TEMPLATE)
-  return info and info.type and info or nil
+-- Whether this client has the game's side-tab template.
+local function hasTabTemplate()
+  return C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo(TAB_TEMPLATE) ~= nil
 end
 
 local function makeProfessionTab()
   local tab
-  local info = templateInfo()
-  if info then
-    tab = CreateFrame(info.type, "SupplyChainProfessionTab", ProfessionsFrame, TAB_TEMPLATE)
+  if hasTabTemplate() then
+    -- Always a CheckButton inheriting the template: the template may be declared as a
+    -- plain Frame (its own type can't take OnClick), as other addons' tabs do.
+    tab = CreateFrame("CheckButton", "SupplyChainProfessionTab", ProfessionsFrame, TAB_TEMPLATE)
     tab.icon = tab.Icon
     if tab.icon then tab.icon:SetTexture(Kit.ICON) end
     tab.tooltipText = "Supply Chain"
   end
-  if not tab or not tab.icon then
+  if not tab or not tab.icon or not tab:HasScript("OnClick") then
     if tab then tab:Hide() end
     tab = CreateFrame("CheckButton", tab and "SupplyChainProfessionTabDrawn" or "SupplyChainProfessionTab", ProfessionsFrame)
     tab:SetSize(TAB_SIZE, TAB_SIZE)

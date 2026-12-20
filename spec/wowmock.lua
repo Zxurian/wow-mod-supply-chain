@@ -188,13 +188,21 @@ function Obj:GetScrollChild() return self.__scrollChild end
 function Obj:GetVerticalScroll() return 0 end
 function Obj:GetVerticalScrollRange() return 0 end
 
-function Obj:SetScript(name, fn) self.__scripts[name] = fn; self.__hooks[name] = nil end
+function Obj:SetScript(name, fn)
+  if not self:HasScript(name) then   -- as the client: e.g. OnClick on a plain Frame
+    error(("Cannot assign script handler for '%s' (script type not supported by this object)"):format(name:lower()), 2)
+  end
+  self.__scripts[name] = fn; self.__hooks[name] = nil
+end
 function Obj:GetScript(name) return self.__scripts[name] end
 function Obj:HookScript(name, fn)
   self.__hooks[name] = self.__hooks[name] or {}
   table.insert(self.__hooks[name], fn)
 end
-function Obj:HasScript() return true end
+function Obj:HasScript(name)
+  if name == "OnClick" then return self.__kind == "Button" or self.__kind == "CheckButton" end
+  return true
+end
 function Obj:__run(name, ...)
   local fn = self.__scripts[name]
   if fn then fn(self, ...) end
@@ -480,7 +488,7 @@ function M.new(data)
   }
   if data.sideTabTemplate then   -- clients with the game's side-tab template
     env.C_XMLUtil = { GetTemplateInfo = function(name)
-      if name == "LargeSideTabButtonTemplate" then return { type = "CheckButton", width = 43, height = 55 } end
+      if name == "LargeSideTabButtonTemplate" then return { type = "Frame", width = 43, height = 55 } end   -- as the client says
     end }
   end
   env.C_Timer = { After = function(d, fn) table.insert(w.timers, { at = w.now + d, fn = fn }) end }

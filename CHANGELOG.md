@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.10.7] - 2026-12-20
+### Supply Chain window
+- Fixed an error at login or reload ("Cannot assign script handler for 'onclick'") when making the side tab on the profession window.
+
 ## [0.10.6] - 2026-12-20
 ### Supply Chain window
 - Fixed an error on opening the profession window alongside other addons that add their own side tab there (such as Craftonomics). Supply Chain's tab now sits under the profession window's side tabs without swapping places with theirs.
