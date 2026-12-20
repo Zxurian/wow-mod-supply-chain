@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.9.7",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Debug",
+        lines = {
+          "`/sc wipeall` deletes all of Supply Chain's saved data — every character, plan, price and setting — and reloads the UI, as on a fresh install. It asks first: type `/sc wipeall confirm` to do it.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.6",
     date = "2026-12-20",
     sections = {

@@ -76,7 +76,8 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
 - `/sc` — Task List · `/sc list` — Shopping List · `/sc chain` — Chain ·
   `/sc options` — Options · `/sc changelog` — changelog ·
   `/sc welcome` — the first-run Welcome window (shown at login until you have opened each of your professions; also a button in Options) ·
-  `/sc clearah` — (debug) clear all saved Auction House data.
+  `/sc clearah` — (debug) clear all saved Auction House data ·
+  `/sc wipeall` — (debug) delete all saved data and reload (asks you to type `/sc wipeall confirm`).
   `/supplychain` and the old `/cc` work too.
 - Minimap button: left-click opens/closes the window, right-click opens/closes Options, drag to move.
 - Options opens in its own window beside the Supply Chain window (also the gear by its close button),

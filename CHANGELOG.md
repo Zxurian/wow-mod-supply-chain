@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.9.7] - 2026-12-20
+### Debug
+- `/sc wipeall` deletes all of Supply Chain's saved data — every character, plan, price and setting — and reloads the UI, as on a fresh install. It asks first: type `/sc wipeall confirm` to do it.
+
 ## [0.9.6] - 2026-12-20
 ### Options
 - The Options window is a standard game window: close it with the **X** in its top-right corner (or Esc), like every other window. The Close button at the bottom is gone.
