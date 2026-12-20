@@ -307,68 +307,109 @@ local function besideProfessions()
   Window:render()
 end
 
--- Our own side tab on the profession window's right edge, under its own side tabs and
--- drawn like them (the spellbook's skill-line tab: an icon in a square frame), with
--- Supply Chain's icon. It opens and closes the window on the Chain tab and shows as
--- picked while the window is open. A separate frame of ours: the profession window's
--- tabs are only anchors.
+-- Our own side tab on the profession window's right edge, under its side tabs and
+-- drawn like them: the game's side-tab template when the client has it (as the
+-- profession window and other addons use), else the spellbook's skill-line tab look.
+-- It carries Supply Chain's icon, opens and closes the window on the Chain tab and shows
+-- as picked while the window is open.
+--
+-- Other addons add side tabs there too, and may hang theirs under the lowest tab, which
+-- can be ours. So ours is only ever anchored to the profession window itself, at the
+-- place worked out from the tabs above it, and tabs that hang (however indirectly) from
+-- ours are not counted: no anchor loop is possible, and it doesn't leapfrog them.
+local TAB_TEMPLATE = "LargeSideTabButtonTemplate"
 local TAB_SIZE, TAB_GAP, TAB_TOP = 32, 17, -60
 
--- The profession window's own side tabs: its shown children lying wholly right of it.
-local function nativeSideTabs(pf, own)
+-- Whether frame is anchored, directly or through other frames, to target.
+local function hangsFrom(frame, target, depth)
+  depth = depth or 0
+  if depth > 20 or not (frame and frame.GetNumPoints) then return false end
+  for i = 1, frame:GetNumPoints() do
+    local _, rel = frame:GetPoint(i)
+    if rel == target or (rel and rel ~= frame and hangsFrom(rel, target, depth + 1)) then return true end
+  end
+  return false
+end
+
+-- The profession window's side tabs (its own and other addons'): its shown children
+-- lying wholly right of it, other than ours and those hanging from ours.
+local function sideTabs(pf, own)
   local right, tabs = pf:GetRight(), {}
   if not right then return tabs end
   for _, child in ipairs({ pf:GetChildren() }) do
     local left = child ~= own and child:IsShown() and child.GetLeft and child:GetLeft()
-    if left and left >= right - 4 then tabs[#tabs + 1] = child end
+    if left and left >= right - 4 and not hangsFrom(child, own) then tabs[#tabs + 1] = child end
   end
   return tabs
 end
 
--- Under the lowest native side tab, as big as it and as far below it as the native tabs
--- are from each other (the whole tab is scaled, art and icon alike); at the top of the
+-- Under the lowest side tab, as big as it and as far below it as the side tabs are
+-- from each other (the whole tab is scaled, art and icon alike); at the top of the
 -- right edge, at its own size, when there is none.
 local function placeProfessionTab()
   local tab, pf = Window.professionTab, ProfessionsFrame
   if not (tab and pf) then return end
   local tops = {}
-  for _, t in ipairs(nativeSideTabs(pf, tab)) do
-    local top = t:GetTop()
-    if top then tops[#tops + 1] = { t, top } end
+  for _, t in ipairs(sideTabs(pf, tab)) do
+    local top, left = t:GetTop(), t:GetLeft()
+    if top and left then tops[#tops + 1] = { t, top, left } end
   end
   table.sort(tops, function(a, b) return a[2] > b[2] end)
   tab:ClearAllPoints()
   local lowest = tops[#tops]
-  if not lowest then
+  local pfRight, pfTop = pf:GetRight(), pf:GetTop()
+  if not (lowest and pfRight and pfTop) then
     tab:SetScale(1)
     tab:SetPoint("TOPLEFT", pf, "TOPRIGHT", 0, TAB_TOP)
     return
   end
   local h = lowest[1]:GetHeight()
-  local scale = (h and h > 0) and h / TAB_SIZE or 1
+  local scale = (h and h > 0) and h / tab.baseHeight or 1
   local above = tops[#tops - 1]
-  local step = above and (above[2] - lowest[2]) or (TAB_SIZE + TAB_GAP) * scale
+  local step = above and (above[2] - lowest[2]) or h + TAB_GAP * scale
   tab:SetScale(scale)
   -- offsets count in our own (scaled) units
-  tab:SetPoint("TOPLEFT", lowest[1], "TOPLEFT", 0, -step / scale)
+  tab:SetPoint("TOPLEFT", pf, "TOPRIGHT", (lowest[3] - pfRight) / scale, (lowest[2] - step - pfTop) / scale)
 end
 
 function Window:syncProfessionTab()
   local tab = self.professionTab
-  if tab then tab:SetChecked(self.frame and self.frame:IsShown() or false) end
+  if not tab then return end
+  local picked = self.frame and self.frame:IsShown() or false
+  if tab.SetChecked then tab:SetChecked(picked) end
+  if tab.SelectedTexture then tab.SelectedTexture:SetShown(picked) end
+end
+
+-- The game's side-tab template, when this client has it.
+local function templateInfo()
+  local info = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo(TAB_TEMPLATE)
+  return info and info.type and info or nil
 end
 
 local function makeProfessionTab()
-  local tab = CreateFrame("CheckButton", "SupplyChainProfessionTab", ProfessionsFrame)
-  tab:SetSize(TAB_SIZE, TAB_SIZE)
-  local frameArt = tab:CreateTexture(nil, "BACKGROUND")
-  frameArt:SetSize(64, 64)
-  frameArt:SetTexture("Interface\\SpellBook\\SpellBook-SkillLineTab")
-  frameArt:SetPoint("TOPLEFT", tab, "TOPLEFT", -3, 11)
-  tab:SetNormalTexture(Kit.ICON)
-  tab.icon = tab:GetNormalTexture()
-  tab:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-  tab:SetCheckedTexture("Interface\\Buttons\\CheckButtonHilight", "ADD")
+  local tab
+  local info = templateInfo()
+  if info then
+    tab = CreateFrame(info.type, "SupplyChainProfessionTab", ProfessionsFrame, TAB_TEMPLATE)
+    tab.icon = tab.Icon
+    if tab.icon then tab.icon:SetTexture(Kit.ICON) end
+    tab.tooltipText = "Supply Chain"
+  end
+  if not tab or not tab.icon then
+    if tab then tab:Hide() end
+    tab = CreateFrame("CheckButton", tab and "SupplyChainProfessionTabDrawn" or "SupplyChainProfessionTab", ProfessionsFrame)
+    tab:SetSize(TAB_SIZE, TAB_SIZE)
+    local frameArt = tab:CreateTexture(nil, "BACKGROUND")
+    frameArt:SetSize(64, 64)
+    frameArt:SetTexture("Interface\\SpellBook\\SpellBook-SkillLineTab")
+    frameArt:SetPoint("TOPLEFT", tab, "TOPLEFT", -3, 11)
+    tab:SetNormalTexture(Kit.ICON)
+    tab.icon = tab:GetNormalTexture()
+    tab:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    tab:SetCheckedTexture("Interface\\Buttons\\CheckButtonHilight", "ADD")
+  end
+  local h = tab:GetHeight()
+  tab.baseHeight = (h and h > 0) and h or TAB_SIZE
   tab:SetScript("OnClick", function()
     if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB) end
     App:ToggleMain(Window.TAB_CHAIN)
