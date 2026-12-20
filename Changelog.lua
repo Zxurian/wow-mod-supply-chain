@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.8.7",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Supply Chain window",
+        lines = {
+          "A **gear** beside the close button (top right) opens the addon's Options.",
+        },
+      },
+    },
+  },
+  {
     version = "0.8.6",
     date = "2026-12-20",
     sections = {
