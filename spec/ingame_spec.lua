@@ -82,6 +82,8 @@ describe("in game (fake client)", function()
       assert.equal("RIGHT", point); assert.equal(w.env.SupplyChainFrame.CloseButton, rel); assert.equal("LEFT", relPoint)
       -- an icon every client ships (UI-OptionsButton is missing on some, leaving it invisible)
       assert.equal("Interface\\Icons\\INV_Misc_Gear_01", gear.icon:GetTexture())
+      -- above the template's title-bar art (which sits as high as the close button), or it can't be seen
+      assert.is_true(gear:GetFrameLevel() > w.env.SupplyChainFrame.CloseButton:GetFrameLevel())
       gear:GetScript("OnEnter")(gear)
       assert.truthy((w.tooltip or ""):find("Options", 1, true), tostring(w.tooltip))
       local before = #w.opened

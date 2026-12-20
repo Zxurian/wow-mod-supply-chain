@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.8.9] - 2026-12-20
+### Supply Chain window
+- The Options gear beside the close button really is visible now: it was drawn underneath the window's title bar.
+
 ## [0.8.8] - 2026-12-20
 ### Supply Chain window
 - The Options gear beside the close button is now visible.
