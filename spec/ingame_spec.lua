@@ -699,6 +699,38 @@ describe("in game (fake client)", function()
       assert.equal(2, w.ah.startSearches)
     end)
 
+    -- TSM's Auction House window replaces Blizzard's: TSM starts a Browse search for an
+    -- item link inserted while that tab is open (its ChatEdit_InsertLink hook).
+    local function tsmAH(w, handled)
+      w.linked = {}
+      w.env.TSM_API.IsUIVisible = function(ui) return ui == "AUCTION" end
+      w.env.ChatEdit_InsertLink = function(link) table.insert(w.linked, link); return handled end
+    end
+
+    it("with TSM's Auction House window, clicking an item searches it in TSM", function()
+      local w = ahWorld()
+      tsmAH(w, true)
+      Mock.findButton(frame(w), "Wool Cloth"):Click()
+      assert.equal(1, #w.linked)
+      assert.is_truthy(w.linked[1]:find("item:" .. WOOL, 1, true))
+      assert.equal(0, w.ah.startSearches)
+    end)
+
+    it("with TSM's window on another tab, it says to open TSM's Browse tab", function()
+      local w = ahWorld()
+      tsmAH(w, false)
+      assert.is_false(w.ns.App:SearchAH(WOOL))
+      assert.equal(0, w.ah.startSearches)
+      assert.is_true(chatHas(w, "Open the Browse tab in TSM's Auction House window, then click Wool Cloth again."))
+    end)
+
+    it("with TSM installed but Blizzard's Auction House window in use, it searches there", function()
+      local w = ahWorld()
+      w.env.TSM_API.IsUIVisible = function() return false end
+      assert.is_true(w.ns.App:SearchAH(WOOL))
+      assert.equal(1, w.ah.startSearches)
+    end)
+
     it("when the AH's search bar errors, it says what to search for instead", function()
       local w = ahWorld()
       w.env.AuctionHouseFrame.SearchBar.StartSearch = function() error("search bar changed") end
