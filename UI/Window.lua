@@ -120,17 +120,23 @@ function Window:create()
   end)
 
   -- A gear beside the close button: opens Options. Drawn as a pair to the close button:
-  -- its red square (no empty one ships, so the top half of the hide button, which has
-  -- its glyph only in the bottom half, drawn twice, the second flipped) with the game's
-  -- yellow gear on it.
-  local HIDE_UP, HIDE_DOWN = "Interface\\Buttons\\UI-Panel-HideButton-Up", "Interface\\Buttons\\UI-Panel-HideButton-Down"
+  -- its own red square with the game's yellow gear on it. No empty red square ships
+  -- (and the old hide button image is gone from current clients), so the square is the
+  -- close button's image with the rows holding its X covered by one clean row,
+  -- stretched: top band as is, that row stretched, bottom band as is.
+  -- Per state: { file, end of top band, clean row, start of bottom band } in its 32 rows.
+  local LOOKS = {
+    up = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Up", 11, 10, 21 },
+    down = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Down", 14, 13, 22 },
+  }
   local size = f.CloseButton and f.CloseButton:GetWidth() or 32
+  local px = size / 32
   local gear = CreateFrame("Button", "SupplyChainFrameOptionsButton", f)
   gear:SetSize(size, size)
   if f.CloseButton then
-    -- both textures have transparent margins (the red square is the middle 18 of 32):
+    -- both images have transparent margins (the red square is the middle 18 of 32):
     -- overlap them so the two squares sit 2 pixels apart
-    gear:SetPoint("RIGHT", f.CloseButton, "LEFT", size * 11 / 32, 0)
+    gear:SetPoint("RIGHT", f.CloseButton, "LEFT", 11 * px, 0)
   else
     gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, 0)
   end
@@ -138,22 +144,23 @@ function Window:create()
   -- hide the gear (while still letting the mouse through): one above the close button.
   local closeLevel = f.CloseButton and f.CloseButton:GetFrameLevel() or f:GetFrameLevel()
   gear:SetFrameLevel(math.max(closeLevel, f:GetFrameLevel() + 10) + 1)
-  gear.bgTop = gear:CreateTexture(nil, "BACKGROUND")
-  gear.bgTop:SetPoint("TOPLEFT"); gear.bgTop:SetPoint("TOPRIGHT")
-  gear.bgTop:SetHeight(size / 2)
-  gear.bgTop:SetTexCoord(0, 1, 0, 0.5)
-  gear.bgBottom = gear:CreateTexture(nil, "BACKGROUND")
-  gear.bgBottom:SetPoint("BOTTOMLEFT"); gear.bgBottom:SetPoint("BOTTOMRIGHT")
-  gear.bgBottom:SetHeight(size / 2)
-  gear.bgBottom:SetTexCoord(0, 1, 0.5, 0)
+  gear.bg = {}
+  for _, part in ipairs({ "top", "mid", "bottom" }) do gear.bg[part] = gear:CreateTexture(nil, "BACKGROUND") end
   gear.icon = gear:CreateTexture(nil, "ARTWORK")
-  gear.icon:SetSize(size * 14 / 32, size * 14 / 32)
+  gear.icon:SetSize(14 * px, 14 * px)
   gear.icon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
   local function look(pressed)
-    local tex = pressed and HIDE_DOWN or HIDE_UP
-    gear.bgTop:SetTexture(tex); gear.bgBottom:SetTexture(tex)
+    local file, topEnd, row, bottomStart = unpack(LOOKS[pressed and "down" or "up"])
+    local top, mid, bottom = gear.bg.top, gear.bg.mid, gear.bg.bottom
+    for _, t in ipairs({ top, mid, bottom }) do t:SetTexture(file); t:ClearAllPoints() end
+    top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(topEnd * px)
+    top:SetTexCoord(0, 1, 0, topEnd / 32)
+    bottom:SetPoint("BOTTOMLEFT"); bottom:SetPoint("BOTTOMRIGHT"); bottom:SetHeight((32 - bottomStart) * px)
+    bottom:SetTexCoord(0, 1, bottomStart / 32, 1)
+    mid:SetPoint("TOPLEFT", top, "BOTTOMLEFT"); mid:SetPoint("BOTTOMRIGHT", bottom, "TOPRIGHT")
+    mid:SetTexCoord(0, 1, (row + 0.5) / 32, (row + 0.5) / 32)   -- the middle of the clean row only
     gear.icon:ClearAllPoints()
-    gear.icon:SetPoint("CENTER", gear, "CENTER", pressed and 1 or 0, pressed and -1 or 0)
+    gear.icon:SetPoint("CENTER", gear, "CENTER", pressed and px or 0, pressed and -px or 0)
   end
   look(false)
   gear:SetScript("OnMouseDown", function() look(true) end)
