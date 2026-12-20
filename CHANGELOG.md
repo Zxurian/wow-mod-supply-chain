@@ -3,6 +3,14 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.8.4] - 2026-12-20
+### Welcome window
+- Lists **every** profession your character knows, gathering ones like Fishing and Skinning included. A profession is ticked once you open its window, even if it has no recipes.
+- Ticks are green.
+
+### Options
+- **Skinning** and **Fishing** count as crafting professions: their recipes are recorded and can be used in a chain.
+
 ## [0.8.3] - 2026-12-20
 ### Welcome window
 - The Welcome window only asks you to open each of your professions; the how-to steps are gone.
