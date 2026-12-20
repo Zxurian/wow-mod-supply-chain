@@ -127,7 +127,10 @@ function Window:create()
   else
     gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -28, -4)
   end
-  gear:SetFrameLevel(f:GetFrameLevel() + 10)
+  -- Above the template's title-bar art, which sits at a fixed high level and would
+  -- hide the gear (while still letting the mouse through): one above the close button.
+  local closeLevel = f.CloseButton and f.CloseButton:GetFrameLevel() or f:GetFrameLevel()
+  gear:SetFrameLevel(math.max(closeLevel, f:GetFrameLevel() + 10) + 1)
   -- An item icon every client ships, its border cropped off.
   gear.icon = gear:CreateTexture(nil, "ARTWORK")
   gear.icon:SetAllPoints(gear)

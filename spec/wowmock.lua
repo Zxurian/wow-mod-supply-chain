@@ -52,7 +52,7 @@ end
 local function noop() end
 for _, name in ipairs({
   "SetAllPoints", "EnableMouse", "EnableMouseWheel", "SetMovable", "SetClampedToScreen", "StartMoving",
-  "StopMovingOrSizing", "SetFrameLevel", "SetToplevel", "Raise", "SetAlpha", "RegisterForClicks",
+  "StopMovingOrSizing", "SetToplevel", "Raise", "SetAlpha", "RegisterForClicks",
   "RegisterForDrag", "SetHighlightTexture", "SetPushedTexture", "SetDisabledTexture",
   "SetJustifyH", "SetJustifyV", "SetTextColor", "SetWordWrap", "SetNonSpaceWrap", "SetMaxLines", "SetTexCoord",
   "SetColorTexture", "SetRotation", "SetDesaturated", "SetBlendMode", "SetDrawLayer",
@@ -90,7 +90,12 @@ function Obj:GetObjectType() return self.__kind end
 function Obj:IsObjectType(t) return self.__kind == t end
 function Obj:GetChildren() return unpack(self.__children) end
 function Obj:GetRegions() return unpack(self.__regions) end
-function Obj:GetFrameLevel() return 1 end
+-- A frame's level: set explicitly, else one above its parent's (a top frame is 1).
+function Obj:SetFrameLevel(n) self.__level = n end
+function Obj:GetFrameLevel()
+  if self.__level then return self.__level end
+  return self.__parent and self.__parent.GetFrameLevel and (self.__parent:GetFrameLevel() + 1) or 1
+end
 function Obj:SetID(id) self.__id = id end
 function Obj:GetID() return self.__id or 0 end
 function Obj:IsMouseOver() return false end
@@ -206,6 +211,8 @@ local function applyTemplate(world, o, template)
       o.__fields.Inset = newObj(world, "Frame", nil, o)
       o.__fields.CloseButton = newObj(world, "Button", nil, o)
       o.__fields.CloseButton:SetScript("OnClick", function() o:Hide() end)
+      -- The template's title-bar art and close button sit at fixed high levels.
+      o.__fields.CloseButton:SetFrameLevel(510)
       local tc = newObj(world, "Frame", nil, o)
       tc.__fields = { TitleText = newObj(world, "FontString", nil, tc) }
       o.__fields.TitleContainer = tc
