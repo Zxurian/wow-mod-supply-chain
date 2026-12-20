@@ -30,6 +30,10 @@ end
 describe("TOC", function()
   local toc = read("SupplyChain.toc")
 
+  it("shows Supply Chain's icon in the addon list", function()
+    assert.equal("Interface\\Icons\\Creatureportrait_blackrock_chainsofwoe", toc:match("## IconTexture:%s*([^\r\n]+)"))
+  end)
+
   it("interface is 16001", function()
     assert.equal("16001", toc:match("## Interface:%s*([^\r\n]+)"))
   end)

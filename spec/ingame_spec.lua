@@ -262,7 +262,7 @@ describe("in game (fake client)", function()
       assert.is_false(f:IsShown())
     end)
 
-    it("a tab with its icon at the bottom right of the profession window opens and closes the Chain tab", function()
+    it("a side tab with Supply Chain's icon on the profession window opens and closes the Chain tab", function()
       local w = newWorld():login()
       w:slashCmd("sc")                                   -- open on the Task List, then closed
       frame(w):Hide()
@@ -271,17 +271,40 @@ describe("in game (fake client)", function()
       local b = w.env.SupplyChainProfessionTab
       assert.is_table(b)
       assert.equal(pf, b:GetParent())
-      local point, rel, relPoint = b:GetPoint(1)
-      assert.same({ "TOPRIGHT", pf, "BOTTOMRIGHT" }, { point, rel, relPoint })
+      assert.equal("Interface\\Icons\\Creatureportrait_blackrock_chainsofwoe", w.ns.Kit.ICON)
       assert.equal(w.ns.Kit.ICON, b.icon:GetTexture())
+      local point, rel, relPoint = b:GetPoint(1)                   -- no side tabs of its own: top of the right edge
+      assert.same({ "TOPLEFT", pf, "TOPRIGHT" }, { point, rel, relPoint })
       assert.is_nil(Mock.findButton(pf, "Shopping List"))
-      assert.is_nil(Mock.findButton(pf, "Supply Chain"))
+      assert.is_false(b:GetChecked())
       b:Click(); w:runTimers()
       assert.is_true(frame(w):IsShown()); assert.equal(1, w.ns.Window.tab)
-      local _, rel = frame(w):GetPoint(1)
-      assert.equal(w.env.ProfessionsFrame, rel)
+      assert.is_true(b:GetChecked())                                -- picked while the window is open
+      local _, wrel = frame(w):GetPoint(1)
+      assert.equal(pf, wrel)
       b:Click(); w:runTimers()
       assert.is_false(frame(w):IsShown())
+      assert.is_false(b:GetChecked())
+      w:slashCmd("sc", "chain")
+      assert.is_true(b:GetChecked())
+    end)
+
+    it("sits under the profession window's own side tabs", function()
+      local w = newWorld():login()
+      w:openProfession(tailoring()); w:closeProfession()
+      local pf = w.env.ProfessionsFrame
+      pf.__right = 1000
+      local function sideTab(top)
+        local t = w.env.CreateFrame("CheckButton", nil, pf)
+        t.__left, t.__right, t.__top = 1002, 1034, top
+        return t
+      end
+      sideTab(700); local lowest = sideTab(600); sideTab(650)
+      local inside = w.env.CreateFrame("Frame", nil, pf)             -- not a side tab: inside the window
+      inside.__left, inside.__top = 500, 100
+      w:openProfession(tailoring())
+      local point, rel, relPoint, x, y = w.env.SupplyChainProfessionTab:GetPoint(1)
+      assert.same({ "TOPLEFT", lowest, "BOTTOMLEFT", 0, -17 }, { point, rel, relPoint, x, y })
     end)
 
     it("clears side tabs that stick out further", function()
