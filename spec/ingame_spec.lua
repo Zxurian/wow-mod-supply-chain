@@ -32,6 +32,7 @@ local function newWorld(opts)
     regional = opts.regional, surname = opts.surname,
     professionIndices = opts.professionIndices,
     legacyClose = opts.legacyClose,
+    sideTabTemplate = opts.sideTabTemplate,
   }
 end
 
@@ -289,25 +290,67 @@ describe("in game (fake client)", function()
       assert.is_true(b:GetChecked())
     end)
 
-    it("sits under the profession window's own side tabs", function()
-      local w = newWorld():login()
+    -- A profession window at right 1000, top 790, with side tabs 48 high, 60 apart.
+    local function withSideTabs(opts)
+      local w = newWorld(opts):login()
       w:openProfession(tailoring()); w:closeProfession()
       local pf = w.env.ProfessionsFrame
-      pf.__right = 1000
+      pf.__right, pf.__top = 1000, 790
       local function sideTab(top)
         local t = w.env.CreateFrame("CheckButton", nil, pf)
-        t.__left, t.__right, t.__top = 1002, 1050, top
+        t.__left, t.__right, t.__top = 1003, 1051, top
         t:SetSize(48, 48)
         return t
       end
-      sideTab(700); local lowest = sideTab(580); sideTab(640)   -- 60 apart
+      sideTab(700); sideTab(580); sideTab(640)
       local inside = w.env.CreateFrame("Frame", nil, pf)             -- not a side tab: inside the window
       inside.__left, inside.__top = 500, 100
+      return w, pf, sideTab
+    end
+
+    it("sits under the profession window's side tabs, their size and spacing, anchored to that window only", function()
+      local w, pf = withSideTabs()
       w:openProfession(tailoring())
       local b = w.env.SupplyChainProfessionTab
       assert.equal(1.5, b:GetScale())                                 -- as big as theirs: 48 / 32
+      assert.equal(1, b:GetNumPoints())
       local point, rel, relPoint, x, y = b:GetPoint(1)
-      assert.same({ "TOPLEFT", lowest, "TOPLEFT", 0, -40 }, { point, rel, relPoint, x, y })   -- 60 below, in scaled units
+      -- 60 below the lowest (580): top 520, left 1003, in scaled units from the window's top right
+      assert.same({ "TOPLEFT", pf, "TOPRIGHT", 2, -180 }, { point, rel, relPoint, x, y })
+    end)
+
+    it("another addon's side tab hung under ours doesn't push ours down (no anchor loop)", function()
+      local w, pf, sideTab = withSideTabs()
+      w:openProfession(tailoring())
+      local b = w.env.SupplyChainProfessionTab
+      local theirs = sideTab(520)                                     -- placed under the lowest tab: ours
+      theirs:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 0, -17)
+      w:closeProfession(); w:openProfession(tailoring())
+      local point, rel, relPoint, x, y = b:GetPoint(1)
+      assert.same({ "TOPLEFT", pf, "TOPRIGHT", 2, -180 }, { point, rel, relPoint, x, y })
+    end)
+
+    it("goes under another addon's side tab that doesn't hang from ours", function()
+      local w, pf, sideTab = withSideTabs()
+      sideTab(520)                                                     -- placed before ours
+      w:openProfession(tailoring())
+      local _, rel, _, _, y = w.env.SupplyChainProfessionTab:GetPoint(1)
+      assert.equal(pf, rel); assert.equal(-220, y)                     -- (460 - 790) / 1.5
+    end)
+
+    it("uses the game's side-tab template when the client has it", function()
+      local w, pf = withSideTabs{ sideTabTemplate = true }
+      w:openProfession(tailoring())
+      local b = w.env.SupplyChainProfessionTab
+      assert.equal(w.ns.Kit.ICON, b.Icon:GetTexture())
+      assert.equal(48 / 55, b:GetScale())
+      assert.is_false(b.SelectedTexture:IsShown())
+      b:Click(); w:runTimers()
+      assert.is_true(frame(w):IsShown())
+      assert.is_true(b.SelectedTexture:IsShown())
+      b:Click(); w:runTimers()
+      assert.is_false(b.SelectedTexture:IsShown())
+      assert.equal(pf, select(2, b:GetPoint(1)))
     end)
 
     it("clears side tabs that stick out further", function()

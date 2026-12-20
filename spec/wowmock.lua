@@ -233,6 +233,13 @@ local function applyTemplate(world, o, template)
       tc.__fields = { TitleText = newObj(world, "FontString", nil, tc) }
       o.__fields.TitleContainer = tc
       o.__fields.SetTitle = function(self, text) tc.__fields.TitleText:SetText(text) end
+    elseif t == "LargeSideTabButtonTemplate" then
+      o:SetSize(43, 55)
+      o.__fields = o.__fields or {}
+      o.__fields.Background = newObj(world, "Texture", nil, o)
+      o.__fields.Icon = newObj(world, "Texture", nil, o)
+      o.__fields.SelectedTexture = newObj(world, "Texture", nil, o)
+      o.__fields.SelectedTexture:Hide()
     elseif t == "ScrollFrameTemplate" or t == "UIPanelScrollFrameTemplate" then
       o.__fields = o.__fields or {}
       o.__fields.ScrollBar = newObj(world, "Frame", nil, o)
@@ -471,6 +478,11 @@ function M.new(data)
       table.insert(w.registry[event], { fn = fn, owner = owner })
     end,
   }
+  if data.sideTabTemplate then   -- clients with the game's side-tab template
+    env.C_XMLUtil = { GetTemplateInfo = function(name)
+      if name == "LargeSideTabButtonTemplate" then return { type = "CheckButton", width = 43, height = 55 } end
+    end }
+  end
   env.C_Timer = { After = function(d, fn) table.insert(w.timers, { at = w.now + d, fn = fn }) end }
   env.C_AddOns = { GetAddOnMetadata = function(_, key) if key == "Version" then return w.version or read("SupplyChain.toc"):match("## Version:%s*([^\r\n]+)") end end }
 

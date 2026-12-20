@@ -3,6 +3,19 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.10.6",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Supply Chain window",
+        lines = {
+          "Fixed an error on opening the profession window alongside other addons that add their own side tab there (such as Craftonomics). Supply Chain's tab now sits under the profession window's side tabs without swapping places with theirs.",
+          "The side tab uses the game's own side-tab look where the client has it.",
+        },
+      },
+    },
+  },
+  {
     version = "0.10.5",
     date = "2026-12-20",
     sections = {
