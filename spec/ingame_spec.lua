@@ -102,6 +102,21 @@ describe("in game (fake client)", function()
       assert.is_nil(w.libs["AceConfigDialog-3.0"].OpenFrames.SupplyChain)
     end)
 
+    it("the gear is the close button's size on screen, even when that changes", function()
+      local w = newWorld():login()
+      w.env.SupplyChainMinimapButton:Click("LeftButton"); w:runTimers()
+      local main, close, gear = w.env.SupplyChainFrame, w.env.SupplyChainFrame.CloseButton, w.env.SupplyChainFrameOptionsButton
+      assert.equal(32, gear:GetWidth()); assert.equal(32, gear:GetHeight())
+      close:SetSize(40, 40); close:SetScale(1.25)                -- e.g. the game resizes or scales it
+      main:Hide(); main:Show(); w:runTimers()
+      assert.equal(50, gear:GetWidth()); assert.equal(50, gear:GetHeight())
+      assert.equal(50 * 14 / 32, gear.icon:GetWidth())
+      local _, _, _, x = gear:GetPoint(1)
+      assert.equal(11 * 50 / 32, x)                              -- in the gear's own units
+      close:SetSize(32, 32); close:__run("OnSizeChanged", 32, 32)
+      assert.equal(40, gear:GetWidth())
+    end)
+
     it("opens Options beside the window, not over it, and keeps it there until it is moved", function()
       local w = newWorld():login()
       w.env.SupplyChainMinimapButton:Click("LeftButton"); w:runTimers()

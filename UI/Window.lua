@@ -129,27 +129,18 @@ function Window:create()
     up = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Up", 11, 10, 21 },
     down = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Down", 14, 13, 22 },
   }
-  local size = f.CloseButton and f.CloseButton:GetWidth() or 32
-  local px = size / 32
+  local close = f.CloseButton
   local gear = CreateFrame("Button", "SupplyChainFrameOptionsButton", f)
-  gear:SetSize(size, size)
-  if f.CloseButton then
-    -- both images have transparent margins (the red square is the middle 18 of 32):
-    -- overlap them so the two squares sit 2 pixels apart
-    gear:SetPoint("RIGHT", f.CloseButton, "LEFT", 11 * px, 0)
-  else
-    gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, 0)
-  end
   -- Above the template's title-bar art, which sits at a fixed high level and would
   -- hide the gear (while still letting the mouse through): one above the close button.
-  local closeLevel = f.CloseButton and f.CloseButton:GetFrameLevel() or f:GetFrameLevel()
+  local closeLevel = close and close:GetFrameLevel() or f:GetFrameLevel()
   gear:SetFrameLevel(math.max(closeLevel, f:GetFrameLevel() + 10) + 1)
   gear.bg = {}
   for _, part in ipairs({ "top", "mid", "bottom" }) do gear.bg[part] = gear:CreateTexture(nil, "BACKGROUND") end
   gear.icon = gear:CreateTexture(nil, "ARTWORK")
-  gear.icon:SetSize(14 * px, 14 * px)
   gear.icon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
-  local function look(pressed)
+  local px, pressed = 1, false
+  local function look()
     local file, topEnd, row, bottomStart = unpack(LOOKS[pressed and "down" or "up"])
     local top, mid, bottom = gear.bg.top, gear.bg.mid, gear.bg.bottom
     for _, t in ipairs({ top, mid, bottom }) do t:SetTexture(file); t:ClearAllPoints() end
@@ -159,12 +150,35 @@ function Window:create()
     bottom:SetTexCoord(0, 1, bottomStart / 32, 1)
     mid:SetPoint("TOPLEFT", top, "BOTTOMLEFT"); mid:SetPoint("BOTTOMRIGHT", bottom, "TOPRIGHT")
     mid:SetTexCoord(0, 1, (row + 0.5) / 32, (row + 0.5) / 32)   -- the middle of the clean row only
+    gear.icon:SetSize(14 * px, 14 * px)
     gear.icon:ClearAllPoints()
     gear.icon:SetPoint("CENTER", gear, "CENTER", pressed and px or 0, pressed and -px or 0)
   end
-  look(false)
-  gear:SetScript("OnMouseDown", function() look(true) end)
-  gear:SetScript("OnMouseUp", function() look(false) end)
+  -- The close button's size on screen (the game may resize or scale it after we are
+  -- made): kept in step whenever the window shows or the close button changes size.
+  local function fit()
+    local size = 32
+    if close then
+      local h = close:GetHeight()
+      if h and h > 0 then size = h * close:GetEffectiveScale() / f:GetEffectiveScale() end
+    end
+    px = size / 32
+    gear:SetSize(size, size)
+    gear:ClearAllPoints()
+    if close then
+      -- both images have transparent margins (the red square is the middle 18 of 32):
+      -- overlap them so the two squares sit 2 pixels apart
+      gear:SetPoint("RIGHT", close, "LEFT", 11 * px, 0)
+    else
+      gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, 0)
+    end
+    look()
+  end
+  fit()
+  self.fitGear = fit   -- also on every OnShow (set below)
+  if close then close:HookScript("OnSizeChanged", fit) end
+  gear:SetScript("OnMouseDown", function() pressed = true; look() end)
+  gear:SetScript("OnMouseUp", function() pressed = false; look() end)
   gear:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight", "ADD")
   gear:SetScript("OnClick", function() App.commands.options() end)
   gear:SetScript("OnEnter", function(btn)
@@ -213,6 +227,7 @@ function Window:create()
   end)
   PanelTemplates_SetTab(f, self.tab)
   f:SetScript("OnShow", function()
+    self.fitGear()
     App:Invalidate()
     self:render()
   end)
