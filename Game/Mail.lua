@@ -69,6 +69,33 @@ end
 
 App.atMailbox = false
 
+-- Auction House purchases waiting in the mailbox (char.mailbox) are capped at what the
+-- inbox still holds from senders that aren't your characters or guildies, so items
+-- taken by hand or by any addon leave the Shopping List's "In mailbox". Skipped while
+-- the inbox can't show every mail. A purchase younger than BOUGHT_GRACE seconds is
+-- kept: its mail may not be listed yet.
+local BOUGHT_GRACE = 60
+
+local function reconcileBought()
+  local char = App.global.chars[App.charKey]
+  if not (App.atMailbox and char and char.mailbox and next(char.mailbox)) or not GetInboxNumItems then return end
+  local shown, total = GetInboxNumItems()
+  if (total or shown or 0) > (shown or 0) then return end
+  local inbox = {}
+  for i = 1, shown do
+    local from = ns.DB.canonicalName(App.global, select(3, GetInboxHeaderInfo(i)), App.realm, App.regional)
+    if not (from and (App.global.chars[from] or App.global.guildies[from])) then
+      for a = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
+        local _, itemID, _, count = GetInboxItem(i, a)
+        if type(itemID) ~= "number" then itemID = itemIDFromLink(GetInboxItemLink(i, a)) end
+        if itemID and count and count > 0 then inbox[itemID] = (inbox[itemID] or 0) + count end
+      end
+    end
+  end
+  ns.Obs.capBought(char.mailbox, inbox, time(), BOUGHT_GRACE)
+  App:Refresh()
+end
+
 -- Backpack (0), the bag slots and the reagent bag where the client has one.
 local function lastBag() return NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 end
 
@@ -150,6 +177,7 @@ App:OnEnableDo(function(app)
     app:Refresh()
     if app.ShowTaskList and hasPendingMailSteps() then app:ShowTaskList() end
   end)
+  app:SafeRegister(Mail, "MAIL_INBOX_UPDATE", reconcileBought)
   app:SafeRegister(Mail, "MAIL_CLOSED", function()
     app.atMailbox = false
     app:Refresh()

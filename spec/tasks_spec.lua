@@ -267,6 +267,18 @@ describe("Tasks columns and latch", function()
     assert.same({ { kind = "bank", n = 25 } }, ns.Tasks.sources(step, obs, where))
   end)
 
+  it("sources: the bank, then what was bought and waits in the mailbox, then the rest to buy", function()
+    local step = { id = "buy:Main-R:2589", kind = "buy", char = "Main-R", itemID = 2589, quantity = 30 }
+    local obs = { counts = { ["Main-R"] = { [2589] = 5 } }, bank = { ["Main-R"] = { [2589] = 12 } },
+                  mailbox = { ["Main-R"] = { [2589] = 10 } } }
+    assert.equal(10, ns.Tasks.inMailbox(step, obs)); assert.equal(3, ns.Tasks.toBuy(step, obs))
+    assert.same({ { kind = "bank", n = 12 }, { kind = "mailbox", n = 10 }, { kind = "buy", n = 3 } },
+                ns.Tasks.sources(step, obs, nil))
+    obs.mailbox["Main-R"][2589] = 50
+    assert.same({ { kind = "bank", n = 12 }, { kind = "mailbox", n = 13 } }, ns.Tasks.sources(step, obs, nil))
+    assert.equal(0, ns.Tasks.toBuy(step, obs))
+  end)
+
   it("sources: nothing for a done step, a craft step, or with no snapshot the whole quantity to buy", function()
     local step = { id = "buy:Main-R:2589", kind = "buy", char = "Main-R", itemID = 2589, quantity = 30 }
     assert.same({}, ns.Tasks.sources(step, { counts = { ["Main-R"] = { [2589] = 30 } } }, nil))

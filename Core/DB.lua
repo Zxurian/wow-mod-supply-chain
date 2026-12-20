@@ -5,6 +5,7 @@
 --     recipes, known, items,                     -- RecipeDB shapes
 --     chars = { [charKey] = { professions = { [name] = { skill } }, faction, counts = { [itemID] = n } (bags),
 --                          bank = { [itemID] = n }, countsAt,
+--                          mailbox = { [itemID] = { n, at } } (Auction House purchases not yet taken from the mail),
 --                          opened = { [prof] = true } (profession windows opened, for the Welcome checklist),
 --                          welcomeDone = true (every profession opened: Welcome window done) } },
 --     vendors = { [itemID] = { [vendorName] = vendorRecord } },

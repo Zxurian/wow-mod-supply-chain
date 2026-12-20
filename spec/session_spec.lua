@@ -208,6 +208,23 @@ describe("Session", function()
     assert.equal(4, linen.need); assert.equal(2, linen.have); assert.equal(2, linen.toBuy)
   end)
 
+  it("the shopping list counts Auction House purchases waiting in the mailbox as bought", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    g.chars["Main-R"].counts = { [2589] = 1 }
+    g.chars["Main-R"].mailbox = { [2589] = { n = 2, at = 0 } }
+    local function linen(list)
+      for _, section in ipairs({ list.ah, list.done }) do
+        for _, row in ipairs(section) do if row.itemID == 2589 then return row, section end end
+      end
+    end
+    local row, section = linen(ns.Session.compute(args()).list)
+    assert.equal(4, row.need); assert.equal(1, row.have); assert.equal(2, row.bought); assert.equal(1, row.toBuy)
+    g.chars["Main-R"].mailbox[2589].n = 9
+    local list = ns.Session.compute(args()).list
+    row, section = linen(list)
+    assert.equal(list.done, section); assert.equal(3, row.bought); assert.equal(0, row.toBuy)
+  end)
+
   it("plans saved without tasks get them on the next compute", function()
     ns.Plans.add(g.store, 3840, 1, {}, {}, "Main-R", 0)
     assert.equal(4, #ns.Session.compute(args()).steps)

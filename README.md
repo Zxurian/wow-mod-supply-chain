@@ -70,7 +70,9 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
   next item's missing count, one click per item; when the live price is more than the
   price guard (Options, default 5%) above the earlier price it asks: Buy anyway / Skip /
   Check again. Auction House prices that aren't exact prices from a price search in the last 15
-  minutes show a `~` in front.
+  minutes show a `~` in front. What you buy at the Auction House (with Buy next or the game's own buy panel)
+  is mailed to you: the list counts it as bought and marks it **In mailbox** until you take it from the mail
+  (the Task List says to), then **Have**.
 - At a merchant: **Buy all from this vendor** buys the next item they sell per click, and
   asks first if their price went up by more than the price guard.
 - `/sc` — Task List · `/sc list` — Shopping List · `/sc chain` — Chain ·

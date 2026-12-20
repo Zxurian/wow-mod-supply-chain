@@ -43,6 +43,17 @@ describe("ShoppingList.build", function()
     assert.equal(1, list.ah[1].toBuy); assert.equal(10, list.ah[1].cost)
   end)
 
+  it("counts what was bought (waiting in the mailbox) off what is left to buy", function()
+    local planned = gloves({ [2589] = 1 })
+    planned.bought = { [2589] = 2 }
+    local list = build(planned)
+    local linen = list.ah[1]
+    assert.equal(1, linen.have); assert.equal(2, linen.bought); assert.equal(1, linen.toBuy); assert.equal(10, linen.cost)
+    planned.bought = { [2589] = 3 }
+    list = build(planned)
+    assert.equal(0, #list.ah); assert.equal(3, list.done[1].bought); assert.equal(0, list.ahTotal)
+  end)
+
   it("walks fresh scraped listings for the spec example", function()
     w.scrapes[SILK] = { scannedAt = 50, listings = { { unitPrice = 100, quantity = 10 },
                                                      { unitPrice = 200, quantity = 20 } } }
