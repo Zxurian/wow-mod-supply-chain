@@ -311,34 +311,40 @@ local function makeLibs(world)
       world.blizOptions[name] = title
       return newObj(world, "Frame", nil, nil), title
     end,
-    -- The standalone options window: OpenFrames[name] = { frame, status } while open.
-    OpenFrames = {}, statuses = {},
-    GetStatusTable = function(self, name)
-      self.statuses[name] = self.statuses[name] or {}
-      return self.statuses[name]
-    end,
-    SetDefaultSize = function(self, name, width, height)
-      local st = self:GetStatusTable(name); st.width, st.height = width, height
-    end,
-    -- Like AceConfigDialog, every Open (also the redraw after each change) re-applies
-    -- the status table: top/left if set, else the centre of the screen.
-    Open = function(self, name)
+    -- Draws the options into an AceGUI container (the Options window's): records
+    -- "dialog:<name>" and the container in drawnInto[name].
+    drawnInto = {},
+    Open = function(self, name, container)
       world.opened[#world.opened + 1] = "dialog:" .. name
-      local st = self:GetStatusTable(name)
-      local f = self.OpenFrames[name] or { frame = newObj(world, "Frame", nil, nil), status = st }
-      self.OpenFrames[name] = f
-      f.frame:SetSize(st.width or 700, st.height or 500)
-      f.frame:ClearAllPoints()
-      if st.top and st.left then
-        f.frame:SetPoint("TOP", world.env.UIParent, "BOTTOM", 0, st.top)
-        f.frame:SetPoint("LEFT", world.env.UIParent, "LEFT", st.left, 0)
-      else
-        f.frame:SetPoint("CENTER")
+      self.drawnInto[name] = container
+      if container then container:ReleaseChildren(); container.drawn = (container.drawn or 0) + 1 end
+    end,
+  }
+  -- Registry: NotifyChange(name) fires "ConfigTableChange" to registered callbacks.
+  local regCallbacks = {}
+  libs["AceConfigRegistry-3.0"] = {
+    RegisterCallback = function(owner, event, fn) regCallbacks[#regCallbacks + 1] = { owner, event, fn } end,
+    NotifyChange = function(_, name)
+      for _, c in ipairs(regCallbacks) do
+        if c[2] == "ConfigTableChange" then c[3]("ConfigTableChange", name) end
       end
     end,
-    Close = function(self, name)
-      local f = self.OpenFrames[name]
-      if f then f.frame:Hide(); self.OpenFrames[name] = nil; return true end
+  }
+  -- AceGUI: widget types, Create, containers (children, ReleaseChildren).
+  local widgetTypes = {}
+  libs["AceGUI-3.0"] = {
+    RegisterWidgetType = function(_, name, ctor, version) widgetTypes[name] = { ctor, version } end,
+    GetWidgetVersion = function(_, name) return widgetTypes[name] and widgetTypes[name][2] end,
+    RegisterAsContainer = function(_, widget)
+      widget.children = {}
+      widget.ReleaseChildren = function(self) self.children = {}; self.released = (self.released or 0) + 1 end
+      widget.AddChild = function(self, c) table.insert(self.children, c) end
+      return widget
+    end,
+    Create = function(_, name)
+      local w = assert(widgetTypes[name], "wowmock: no AceGUI widget " .. name)[1]()
+      if w.OnAcquire then w:OnAcquire() end
+      return w
     end,
   }
   return libs
