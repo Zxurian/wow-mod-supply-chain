@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.8.5] - 2026-12-20
+### Welcome window
+- Closes by itself once every profession has been opened. It has only a **Close** button: closed early, it comes back at the next login until it's done.
+
 ## [0.8.4] - 2026-12-20
 ### Welcome window
 - Lists **every** profession your character knows, gathering ones like Fishing and Skinning included. A profession is ticked once you open its window, even if it has no recipes.
