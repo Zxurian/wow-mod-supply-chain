@@ -73,7 +73,7 @@ end
 
 -- Price adapter for the source chosen in Options (nil for Built-in).
 function App:Adapter()
-  return ns.PriceSources.adapter(ns.PriceSources.resolve(self.profile.priceSource, _G), _G)
+  return ns.PriceSources.adapter(ns.PriceSources.resolve(self.profile.priceSource, _G), _G, self.profile)
 end
 
 -- Every item that matters to the active plans and the Craft Chain's recipe.

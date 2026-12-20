@@ -94,20 +94,28 @@ function ChainView.nextCrafter(candidates, current, shown)
   return candidates[1]
 end
 
--- The hover text for a price: where it comes from and how old it is. info is
--- PriceService:buySource; adapterName the price addon in use; age(seconds) -> "5 minutes".
-function ChainView.priceTip(info, adapterName, age)
+-- The hover text for a price: "Price from: <source> (<detail>)", then a stale warning if
+-- over an hour old. info is PriceService:buySource; source the price addon in use as
+-- PriceSources.describe gives it ({ name, detail }); age(seconds) -> "5 minutes".
+local function priceFrom(name, detail)
+  return "Price from: " .. name .. (detail and (" (" .. detail .. ")") or "")
+end
+
+function ChainView.priceTip(info, source, age)
   local lines
   if info.via == "vendor" then
-    lines = { "Vendor: " .. tostring(info.vendor) .. ", " .. tostring(info.zone) }
-    if info.ageSeconds then lines[#lines + 1] = "Price seen " .. age(info.ageSeconds) .. " ago" end
+    local detail = tostring(info.vendor) .. ", " .. tostring(info.zone)
+    if info.ageSeconds then detail = detail .. ", seen " .. age(info.ageSeconds) .. " ago" end
+    lines = { priceFrom("Vendor", detail) }
   elseif info.via == "scrape" then
-    lines = { "Auction House: Get Latest Prices" .. (info.ageSeconds and (" " .. age(info.ageSeconds) .. " ago") or "") }
-    lines[#lines + 1] = info.exact and "Exact: from the listings"
-      or "Estimate: more than 15 minutes old, or fewer listed than needed"
+    local parts = {}
+    if info.ageSeconds then parts[#parts + 1] = age(info.ageSeconds) .. " ago" end
+    parts[#parts + 1] = info.exact and "exact from the listings"
+      or "estimate: over 15 minutes old or fewer listed than needed"
+    lines = { priceFrom("Direct AH scan", table.concat(parts, ", ")) }
   elseif info.via == "adapter" then
-    lines = { "Auction House: " .. tostring(adapterName) .. " market value",
-              "Estimate (no Get Latest Prices in the last 15 minutes)" }
+    source = source or {}
+    lines = { priceFrom(tostring(source.name), source.detail) }
   else
     lines = { "No price yet: Get Latest Prices at the AH, or visit a vendor who sells it" }
   end

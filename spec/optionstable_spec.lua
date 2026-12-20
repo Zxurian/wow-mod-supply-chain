@@ -9,7 +9,7 @@ describe("OptionsTable.build", function()
     local w = F.world()
     g = ns.DB.ensure({ recipes = w.db.recipes, known = w.db.known, chars = w.db.chars })
     g.includedProfessions.Tailoring = true
-    profile = { priceSource = "auto", priceGuardPct = 5, showChangelog = true, minimap = { angle = 225, hide = false } }
+    profile = { priceSource = "auto", tsmPrice = "dbmarket", priceGuardPct = 5, showChangelog = true, minimap = { angle = 225, hide = false } }
     changes, shown = 0, 0
   end)
 
@@ -45,6 +45,18 @@ describe("OptionsTable.build", function()
     assert.is_nil(o.values.Auctionator)
     assert.equal("auto", o.get({}))
     o.set({}, "Builtin"); assert.equal("Builtin", profile.priceSource)
+  end)
+
+  it("TSM price picks which TSM value to use, shown only when TSM is the source", function()
+    local o = build().args.tsmPrice
+    assert.equal("select", o.type)
+    assert.truthy(o.values.dbmarket); assert.truthy(o.values.dbminbuyout); assert.truthy(o.values.dbregionmarketavg)
+    assert.equal("dbmarket", o.get({}))
+    o.set({}, "dbminbuyout"); assert.equal("dbminbuyout", profile.tsmPrice); assert.equal(1, changes)
+    assert.is_false(o.hidden())
+    profile.priceSource = "Builtin"; assert.is_true(o.hidden())
+    profile.priceSource = "auto"
+    assert.is_true(build({}).args.tsmPrice.hidden())
   end)
 
   it("price guard is a 0-100 range", function()
