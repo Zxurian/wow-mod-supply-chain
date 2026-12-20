@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.8.5",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Welcome window",
+        lines = {
+          "Closes by itself once every profession has been opened. It has only a **Close** button: closed early, it comes back at the next login until it's done.",
+        },
+      },
+    },
+  },
+  {
     version = "0.8.4",
     date = "2026-12-20",
     sections = {

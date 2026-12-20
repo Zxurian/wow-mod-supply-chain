@@ -18,6 +18,7 @@ end
 function WelcomeWindow:render()
   local c, char = self.canvas, App.global.chars[App.charKey]
   c:Reset()
+  local closeNow = false
   local list = ns.Welcome.checklist(App.global, App.charKey)
   if #list == 0 then
     line(c, "This character has no profession. Log in on your crafters and open their professions.")
@@ -39,16 +40,15 @@ function WelcomeWindow:render()
       if char then char.welcomeDone = true end
       line(c, "All set: every profession on this character is recorded.")
     end
+    -- The last profession was just opened: the window has done its job.
+    closeNow = allOpened and self.waiting
+    self.waiting = not allOpened
   end
   c.y = c.y + 6
   c:Button(8, c.y, 100, 24, "Close", function() self.frame:Hide() end)
-  c:Button(116, c.y, 140, 24, "Don't show again", function()
-    local ch = App.global.chars[App.charKey]
-    if ch then ch.welcomeDone = true end
-    self.frame:Hide()
-  end)
   c.y = c.y + 30
   c:Finish()
+  if closeNow then self.frame:Hide() end
 end
 
 function WelcomeWindow:Show()
@@ -60,6 +60,7 @@ function WelcomeWindow:Show()
     local _, content = Kit.Scroll(inset, CONTENT_WIDTH)
     self.canvas = Kit.Canvas(content, CONTENT_WIDTH)
   end
+  self.waiting = false   -- opening it never closes it straight away
   self:render()
   self.frame:Show()
 end

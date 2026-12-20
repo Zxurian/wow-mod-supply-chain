@@ -6,7 +6,7 @@
 --     chars = { [charKey] = { professions = { [name] = { skill } }, faction, counts = { [itemID] = n } (bags),
 --                          bank = { [itemID] = n }, countsAt,
 --                          opened = { [prof] = true } (profession windows opened, for the Welcome checklist),
---                          welcomeDone = true (Welcome window dismissed or completed) } },
+--                          welcomeDone = true (every profession opened: Welcome window done) } },
 --     vendors = { [itemID] = { [vendorName] = vendorRecord } },
 --     scrapes, store = Plans.newStore(), obs = Obs.new(), overrides, latched = { [stepID] = true } (met once),
 --     stocked = { [stepID] = true } (craft whose bags once held all it needs),
