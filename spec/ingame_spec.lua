@@ -31,6 +31,7 @@ local function newWorld(opts)
     realm = opts.realm, displayRealm = opts.displayRealm,
     regional = opts.regional, surname = opts.surname,
     professionIndices = opts.professionIndices,
+    legacyClose = opts.legacyClose,
   }
 end
 
@@ -80,16 +81,21 @@ describe("in game (fake client)", function()
       assert.is_table(gear)
       local point, rel, relPoint = gear:GetPoint(1)
       assert.equal("RIGHT", point); assert.equal(w.env.SupplyChainFrame.CloseButton, rel); assert.equal("LEFT", relPoint)
-      -- the close button's own red square (its image, with the rows that hold the X
-      -- replaced by a clean row stretched over them) with the game's yellow gear on it
-      local UP, DOWN = "Interface\\Buttons\\UI-Panel-MinimizeButton-Up", "Interface\\Buttons\\UI-Panel-MinimizeButton-Down"
-      for _, part in ipairs({ "top", "mid", "bottom" }) do assert.equal(UP, gear.bg[part]:GetTexture()) end
+      -- the close button's red square (RedButton-MiniCondense, whose bar is only in its
+      -- lower rows: those covered by a clean row stretched over them) with the game's
+      -- yellow gear on it, so the two look like a pair
+      for _, part in ipairs({ "top", "mid", "bottom" }) do assert.equal(5262907, gear.bg[part]:GetTexture()) end
+      local _, _, top, bottom = gear.bg.top:GetTexCoord()
+      assert.equal(1 / 64, top); assert.near(1 / 64 + 19 / 64 * 10 / 19, bottom, 1e-9)
+      local _, _, mtop, mbottom = gear.bg.mid:GetTexCoord()
+      assert.near(1 / 64 + 19 / 64 * 9.5 / 19, mtop, 1e-9); assert.equal(mtop, mbottom)
       assert.equal("Interface\\Buttons\\UI-OptionsButton", gear.icon:GetTexture())
       assert.equal(w.env.SupplyChainFrame.CloseButton:GetWidth(), gear:GetWidth())
       gear:GetScript("OnMouseDown")(gear)
-      for _, part in ipairs({ "top", "mid", "bottom" }) do assert.equal(DOWN, gear.bg[part]:GetTexture()) end
+      local _, _, ptop = gear.bg.top:GetTexCoord()
+      assert.equal(43 / 64, ptop)                                 -- the pressed one
       gear:GetScript("OnMouseUp")(gear)
-      assert.equal(UP, gear.bg.mid:GetTexture())
+      assert.equal(1 / 64, (select(3, gear.bg.top:GetTexCoord())))
       -- above the template's title-bar art (which sits as high as the close button), or it can't be seen
       assert.is_true(gear:GetFrameLevel() > w.env.SupplyChainFrame.CloseButton:GetFrameLevel())
       gear:GetScript("OnEnter")(gear)
@@ -110,11 +116,23 @@ describe("in game (fake client)", function()
       close:SetSize(40, 40); close:SetScale(1.25)                -- e.g. the game resizes or scales it
       main:Hide(); main:Show(); w:runTimers()
       assert.equal(50, gear:GetWidth()); assert.equal(50, gear:GetHeight())
-      assert.equal(50 * 14 / 32, gear.icon:GetWidth())
+      assert.equal(50 * 11 / 18, gear.icon:GetWidth())
       local _, _, _, x = gear:GetPoint(1)
-      assert.equal(11 * 50 / 32, x)                              -- in the gear's own units
+      assert.equal(-2 * 50 / 18, x)                              -- a small gap, in the gear's own units
       close:SetSize(32, 32); close:__run("OnSizeChanged", 32, 32)
       assert.equal(40, gear:GetWidth())
+    end)
+
+    it("on an older client (file-drawn close button) the gear uses that close button's image", function()
+      local w = newWorld({ legacyClose = true }):login()
+      w.env.SupplyChainMinimapButton:Click("LeftButton"); w:runTimers()
+      local gear = w.env.SupplyChainFrameOptionsButton
+      for _, part in ipairs({ "top", "mid", "bottom" }) do
+        assert.equal("Interface\\Buttons\\UI-Panel-MinimizeButton-Up", gear.bg[part]:GetTexture())
+      end
+      assert.equal(32 * 14 / 32, gear.icon:GetWidth())
+      local _, _, _, x = gear:GetPoint(1)
+      assert.equal(11, x)                                         -- overlaps the images' wide margins
     end)
 
     it("opens Options beside the window, not over it, and keeps it there until it is moved", function()

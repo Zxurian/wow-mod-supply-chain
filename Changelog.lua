@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.9.4",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Supply Chain window",
+        lines = {
+          "The Options gear sits on a red square matching the close button of current clients (and still of older ones).",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.3",
     date = "2026-12-20",
     sections = {
