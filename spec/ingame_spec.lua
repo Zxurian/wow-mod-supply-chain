@@ -39,6 +39,7 @@ local function chainWorld(opts)
   local w = newWorld(opts):login()
   w:openProfession(tailoring())
   w:selectRecipe(3848)
+  w:slashCmd("sc", "chain")
   return w
 end
 
@@ -245,18 +246,47 @@ describe("in game (fake client)", function()
       for _, s in ipairs({ "AH sell price", "AH sell total", "Profit", "after 5% AH cut" }) do
         assert.is_false(has(t, s), "should be gone: " .. s)
       end
+    end)
+
+    it("opening and closing the profession window neither opens nor closes it (#19)", function()
+      local w = newWorld():login()
+      w:openProfession(tailoring())
+      assert.is_falsy(w.ns.Window.frame and w.ns.Window.frame:IsShown())
+      w:slashCmd("sc", "chain")
+      local f = frame(w)
+      assert.is_true(f:IsShown())
       w:closeProfession()
+      assert.is_true(f:IsShown())
+      f:Hide()
+      w:openProfession(tailoring())
       assert.is_false(f:IsShown())
+    end)
+
+    it("a Supply Chain button under the profession window opens and closes the Chain tab", function()
+      local w = newWorld():login()
+      w:slashCmd("sc")                                   -- open on the Task List, then closed
+      frame(w):Hide()
+      w:openProfession(tailoring())
+      local b = Mock.findButton(w.env.ProfessionsFrame, "Supply Chain")
+      assert.is_table(b)
+      b:Click(); w:runTimers()
+      assert.is_true(frame(w):IsShown()); assert.equal(1, w.ns.Window.tab)
+      local _, rel = frame(w):GetPoint(1)
+      assert.equal(w.env.ProfessionsFrame, rel)
+      b:Click(); w:runTimers()
+      assert.is_false(frame(w):IsShown())
     end)
 
     it("clears side tabs that stick out further", function()
       local w = newWorld():login()
+      w:slashCmd("sc", "chain"); frame(w):Hide()
       w:openProfession(tailoring()); w:closeProfession()
       local pf = w.env.ProfessionsFrame
       pf.__right = 1000
       local tabs = w.env.CreateFrame("Frame", nil, pf)
       tabs.__right = 1090
       w:openProfession(tailoring())
+      w:slashCmd("sc", "chain")
       local _, _, _, x = frame(w):GetPoint(1)
       assert.equal(94, x)
     end)
@@ -315,7 +345,7 @@ describe("in game (fake client)", function()
     it("uses a placeholder for uncached items, then the name when it arrives", function()
       local w = newWorld{ items = { [SHOULDERS] = { name = "Double-stitched Woolen Shoulders" },
                                     [BOLT] = { name = "Bolt of Woolen Cloth" }, [WOOL] = { name = "Wool Cloth" } } }
-      w:login(); w:openProfession(tailoring()); w:selectRecipe(3848)
+      w:login(); w:openProfession(tailoring()); w:selectRecipe(3848); w:slashCmd("sc", "chain")
       assert.is_true(has(frameText(w), "Item #2321"))
       w.items[THREAD] = { name = "Fine Thread" }
       w:fire("GET_ITEM_INFO_RECEIVED", THREAD, true); w:runTimers()
@@ -334,7 +364,7 @@ describe("in game (fake client)", function()
     it("shows what you have on bought lines, and owned crafts' reagents as not needed", function()
       local w = newWorld():login()
       w.bags[THREAD] = 49; w.bags[BOLT] = 3
-      w:openProfession(tailoring()); w:selectRecipe(3848)
+      w:openProfession(tailoring()); w:selectRecipe(3848); w:slashCmd("sc", "chain")
       local t = frameText(w)
       assert.is_true(has(t, "2|cff888888 (have 2)|r"), t)   -- Fine Thread
       assert.is_true(has(t, "3|cff888888 (have 3)|r"), t)   -- Bolts
@@ -345,7 +375,7 @@ describe("in game (fake client)", function()
     it("lines you already have in full, and lines under them, highlight neither Buy nor Craft", function()
       local w = newWorld():login()
       w.bags[BOLT] = 3; w.bags[THREAD] = 2           -- everything one pair of shoulders needs
-      w:openProfession(tailoring()); w:selectRecipe(3848)
+      w:openProfession(tailoring()); w:selectRecipe(3848); w:slashCmd("sc", "chain")
       for _, path in ipairs({ "4314/2997", "4314/2997/2592", "4314/2321" }) do
         for _, kind in ipairs({ "buy", "craft" }) do
           local cell = choiceCell(w, path, kind)
@@ -361,7 +391,7 @@ describe("in game (fake client)", function()
     it("a line you have only part of keeps its highlight", function()
       local w = newWorld():login()
       w.bags[BOLT] = 2
-      w:openProfession(tailoring()); w:selectRecipe(3848)
+      w:openProfession(tailoring()); w:selectRecipe(3848); w:slashCmd("sc", "chain")
       assert.is_true(choiceCell(w, "4314/2997", "craft").ccSelected)
     end)
 
@@ -1307,8 +1337,8 @@ describe("in game (fake client)", function()
       it("is greyed while the profession window is closed", function()
         local w = ordered(2)
         w.bags[BOLT] = 6; w.bags[THREAD] = 4; w:fire("BAG_UPDATE_DELAYED"); w:runTimers()
-        w:closeProfession()
-        w:slashCmd("cc")
+        w:closeProfession()                                -- the Task List stays open
+        assert.is_true(frame(w):IsShown())
         assert.is_false(craftButton(w):IsEnabled())
       end)
 
@@ -1689,10 +1719,11 @@ describe("in game (fake client)", function()
       assert.is_true(fishing:GetChecked())
     end)
 
-    it("draws above the Supply Chain window opened with a profession", function()
+    it("draws above the Supply Chain window opened beside a profession", function()
       local w = newWorld{ professionList = { { "Tailoring", 100 }, { "Fishing", 50 } },
                           professionIndices = { 1, nil, nil, 2 } }:login()
       w:openProfession(tailoring())
+      Mock.findButton(w.env.ProfessionsFrame, "Supply Chain"):Click(); w:runTimers()
       assert.is_true(w.env.SupplyChainFrame:IsShown())
       assert.is_true(w.env.SupplyChainWelcome:IsShown())
       assert.equal("MEDIUM", w.env.SupplyChainFrame:GetFrameStrata())

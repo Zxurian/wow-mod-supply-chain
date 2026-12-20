@@ -1,8 +1,10 @@
 -- The Supply Chain window: one game-style window with three tabs (Chain, Task
--- List, Shopping List). It opens beside the profession window (clear of any tabs on
--- that window's right edge) and can be dragged anywhere; a dragged position is kept
--- until "Reset window position" in Options. Blizzard frames are only anchors and are
--- observed with HookScript, never changed.
+-- List, Shopping List). It is opened and closed only by the player (minimap button,
+-- slash commands, our buttons under the profession window), never by the profession
+-- window itself (#19). While the profession window is open it sits beside it (clear of
+-- any tabs on that window's right edge); it can be dragged anywhere, and a dragged
+-- position is kept until "Reset window position" in Options. Blizzard frames are only
+-- anchors and are observed with HookScript, never changed.
 --
 -- Views (UI/CraftChain.lua, UI/TaskList.lua, UI/ShoppingList.lua) register with
 -- Window.views[tab] = { render = function(view, canvas, win) }.
@@ -91,7 +93,7 @@ local function sideRoom()
 end
 
 -- Puts the window where it belongs: a dragged position, else beside the profession
--- window when that is open, else the middle of the screen.
+-- window (as tall as it) when that is open, else the middle of the screen.
 function App:PlaceMain()
   local f = Window.frame
   if not f then return end
@@ -100,6 +102,7 @@ function App:PlaceMain()
   if not pos.attached and pos.point then
     f:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x or 0, pos.y or 0)
   elseif ProfessionsFrame and ProfessionsFrame:IsShown() then
+    f:SetHeight(math.max(400, ProfessionsFrame:GetHeight() or HEIGHT))
     f:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", sideRoom(), 0)
   else
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
@@ -258,7 +261,6 @@ function Window:create()
     App:Invalidate()
     self:render()
   end)
-  f:SetScript("OnHide", function() self.withProfessions = false end)
 end
 
 -- Opens on a tab (keeps the current one when tab is nil).
@@ -290,36 +292,31 @@ function App:ShowTaskList()
   self:ShowMain(Window.TAB_TASKS)
 end
 
-local function showWithProfessions()
-  Window:create()
+-- The profession window opening never opens our window (#19). If ours is already
+-- open it moves beside it and keeps its tab: the recipe the profession window selects
+-- as it opens mustn't switch it. Closing the profession window leaves ours as it is.
+local function besideProfessions()
   local f = Window.frame
-  local wasShown = f:IsShown()
-  if not wasShown then
-    Window.tab = Window.TAB_CHAIN
-    PanelTemplates_SetTab(f, Window.tab)
-    f:SetHeight(math.max(400, ProfessionsFrame:GetHeight() or HEIGHT))
-    App:PlaceMain()
-    f:Show()
-    Window.withProfessions = true
-  else
-    -- Already open: keep its tab. The recipe the profession window selects as it opens mustn't switch it.
-    Window.keepTabUntil = GetTime() + 1
-    App:PlaceMain()
-    Window:render()
-  end
+  if not (f and f:IsShown()) then return end
+  Window.keepTabUntil = GetTime() + 1
+  App:PlaceMain()
+  Window:render()
 end
 
-local function hideWithProfessions()
-  if Window.frame and Window.withProfessions then Window.frame:Hide() end
-end
-
+-- Our button under the profession window, left of the Shopping List one: opens and
+-- closes the window on the Chain tab.
 local hooked = false
 local function hookProfessions()
   if hooked or not ProfessionsFrame then return end
   hooked = true
-  ProfessionsFrame:HookScript("OnShow", showWithProfessions)
-  ProfessionsFrame:HookScript("OnHide", hideWithProfessions)
-  if ProfessionsFrame:IsShown() then showWithProfessions() end
+  ProfessionsFrame:HookScript("OnShow", besideProfessions)
+  local b = CreateFrame("Button", nil, ProfessionsFrame, "UIPanelButtonTemplate")
+  b:SetText("Supply Chain")
+  b:SetSize(120, 22)
+  b:SetPoint("TOPRIGHT", ProfessionsFrame, "BOTTOMRIGHT", -124, -2)
+  b:SetScript("OnClick", function() App:ToggleMain(Window.TAB_CHAIN) end)
+  Window.professionButton = b
+  if ProfessionsFrame:IsShown() then besideProfessions() end
 end
 
 App:OnEnableDo(function(app)
