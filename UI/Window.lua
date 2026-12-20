@@ -1,6 +1,6 @@
 -- The Supply Chain window: one game-style window with three tabs (Chain, Task
 -- List, Shopping List). It is opened and closed only by the player (minimap button,
--- slash commands, our buttons under the profession window), never by the profession
+-- slash commands, our icon tab on the profession window), never by the profession
 -- window itself (#19). While the profession window is open it sits beside it (clear of
 -- any tabs on that window's right edge); it can be dragged anywhere, and a dragged
 -- position is kept until "Reset window position" in Options. Blizzard frames are only
@@ -303,19 +303,47 @@ local function besideProfessions()
   Window:render()
 end
 
--- Our button under the profession window, left of the Shopping List one: opens and
--- closes the window on the Chain tab.
+-- Our own tab at the bottom right of the profession window: the game's tab art with
+-- Supply Chain's icon instead of a label. It opens and closes the window on the Chain
+-- tab. It is a separate frame of ours, not one of that window's tabs: its own click
+-- handler replaces the template's, so the profession window's tabs are never touched.
+local TAB_WIDTH, ICON_SIZE = 56, 20
+local function makeProfessionTab()
+  local tab = CreateFrame("Button", "SupplyChainProfessionTab", ProfessionsFrame, "PanelTabButtonTemplate")
+  tab:SetText("")
+  tab:SetPoint("TOPRIGHT", ProfessionsFrame, "BOTTOMRIGHT", -12, 2)
+  local function look()
+    if PanelTemplates_TabResize then PanelTemplates_TabResize(tab, 0, TAB_WIDTH) end
+    if PanelTemplates_DeselectTab then PanelTemplates_DeselectTab(tab) end   -- an unpicked tab's look
+  end
+  look()
+  tab:HookScript("OnShow", look)   -- after the template's own OnShow resizes it to its (empty) label
+  local icon = tab:CreateTexture(nil, "OVERLAY")
+  icon:SetSize(ICON_SIZE, ICON_SIZE)
+  icon:SetTexture(Kit.ICON)
+  icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)   -- without the icon's own border
+  icon:SetPoint("CENTER", tab.Text or tab, "CENTER", 0, 0)
+  tab.icon = icon
+  tab:SetScript("OnClick", function()
+    if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB) end
+    App:ToggleMain(Window.TAB_CHAIN)
+  end)
+  tab:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Supply Chain")
+    GameTooltip:AddLine("Open / close the Supply Chain window", 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return tab
+end
+
 local hooked = false
 local function hookProfessions()
   if hooked or not ProfessionsFrame then return end
   hooked = true
   ProfessionsFrame:HookScript("OnShow", besideProfessions)
-  local b = CreateFrame("Button", nil, ProfessionsFrame, "UIPanelButtonTemplate")
-  b:SetText("Supply Chain")
-  b:SetSize(120, 22)
-  b:SetPoint("TOPRIGHT", ProfessionsFrame, "BOTTOMRIGHT", -124, -2)
-  b:SetScript("OnClick", function() App:ToggleMain(Window.TAB_CHAIN) end)
-  Window.professionButton = b
+  Window.professionTab = makeProfessionTab()
   if ProfessionsFrame:IsShown() then besideProfessions() end
 end
 

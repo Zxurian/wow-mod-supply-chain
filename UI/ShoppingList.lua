@@ -1,6 +1,6 @@
 -- Shopping List tab of the Supply Chain window: what the Task List's buy steps
--- still need (items in the bank count as had). Also our own "Shopping List" buttons
--- under the profession window and the Auction House.
+-- still need (items in the bank count as had). Nothing is added to the profession or
+-- Auction House windows: the list opens itself at the AH and at merchants.
 local _, ns = ...
 local App = ns.App
 local Kit = ns.Kit
@@ -221,26 +221,6 @@ end
 
 Window.views[Window.TAB_SHOPPING] = ShoppingWindow
 
--- Our own button under the profession window; it only opens the list. (Nothing is
--- added to the Auction House window: the list opens itself there.)
-local professionButton
-local function ensureButtons()
-  if professionButton or not ProfessionsFrame then return end
-  local b = CreateFrame("Button", nil, ProfessionsFrame, "UIPanelButtonTemplate")
-  b:SetText("Shopping List")
-  b:SetSize(120, 22)
-  b:SetPoint("TOPRIGHT", ProfessionsFrame, "BOTTOMRIGHT", 0, -2)
-  b:SetScript("OnClick", function() App:ShowMain(Window.TAB_SHOPPING) end)
-  professionButton = b
-end
-
 App:OnEnableDo(function(app)
-  local events = {}
-  LibStub("AceEvent-3.0"):Embed(events)
-  ensureButtons()
-  app:SafeRegister(events, "ADDON_LOADED", function(_, name)
-    if name == "Blizzard_Professions" then ensureButtons() end
-  end)
-  app:SafeRegister(events, "TRADE_SKILL_SHOW", ensureButtons)
   app.ShowShoppingList = function() app:ShowMain(Window.TAB_SHOPPING) end
 end)
