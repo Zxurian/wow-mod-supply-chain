@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.10.2",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Supply Chain window",
+        lines = {
+          "Opening or closing a profession no longer opens or closes the Supply Chain window. Open it with the new **Supply Chain** button under the profession window (beside **Shopping List**), the minimap button or `/sc chain`; it still sits beside an open profession window.",
+        },
+      },
+    },
+  },
+  {
     version = "0.10.1",
     date = "2026-12-20",
     sections = {
