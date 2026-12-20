@@ -79,13 +79,15 @@ end
 
 -- How far right of the profession window our window starts: past any of its child
 -- frames that stick out on the right (side tabs), and never less than MIN_SIDE_ROOM.
+-- Our own side tab is left out: it is scaled (its edges count in other units) and no
+-- wider than the native tabs it sits under.
 local function sideRoom()
   local pf = ProfessionsFrame
   local right = pf.GetRight and pf:GetRight()
   local room = 0
   if right then
     for _, child in ipairs({ pf:GetChildren() }) do
-      local r = child.GetRight and child:IsShown() and child:GetRight()
+      local r = child ~= Window.professionTab and child.GetRight and child:IsShown() and child:GetRight()
       if r and r - right > room then room = r - right end
     end
   end
@@ -323,21 +325,32 @@ local function nativeSideTabs(pf, own)
   return tabs
 end
 
--- Under the lowest native side tab; at the top of the right edge when there is none.
+-- Under the lowest native side tab, as big as it and as far below it as the native tabs
+-- are from each other (the whole tab is scaled, art and icon alike); at the top of the
+-- right edge, at its own size, when there is none.
 local function placeProfessionTab()
   local tab, pf = Window.professionTab, ProfessionsFrame
   if not (tab and pf) then return end
-  local lowest, lowestTop
+  local tops = {}
   for _, t in ipairs(nativeSideTabs(pf, tab)) do
     local top = t:GetTop()
-    if top and (not lowestTop or top < lowestTop) then lowest, lowestTop = t, top end
+    if top then tops[#tops + 1] = { t, top } end
   end
+  table.sort(tops, function(a, b) return a[2] > b[2] end)
   tab:ClearAllPoints()
-  if lowest then
-    tab:SetPoint("TOPLEFT", lowest, "BOTTOMLEFT", 0, -TAB_GAP)
-  else
+  local lowest = tops[#tops]
+  if not lowest then
+    tab:SetScale(1)
     tab:SetPoint("TOPLEFT", pf, "TOPRIGHT", 0, TAB_TOP)
+    return
   end
+  local h = lowest[1]:GetHeight()
+  local scale = (h and h > 0) and h / TAB_SIZE or 1
+  local above = tops[#tops - 1]
+  local step = above and (above[2] - lowest[2]) or (TAB_SIZE + TAB_GAP) * scale
+  tab:SetScale(scale)
+  -- offsets count in our own (scaled) units
+  tab:SetPoint("TOPLEFT", lowest[1], "TOPLEFT", 0, -step / scale)
 end
 
 function Window:syncProfessionTab()

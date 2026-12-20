@@ -60,7 +60,7 @@ for _, name in ipairs({
   "SetTextInsets", "SetHitRectInsets", "SetNormalFontObject", "SetHighlightFontObject", "SetDisabledFontObject",
   "SetMotionScriptsWhileDisabled", "UpdateScrollChildRect", "SetVerticalScroll", "SetHorizontalScroll",
   "SetClipsChildren", "SetResizable", "SetIgnoreParentAlpha", "SetSnapToPixelGrid", "SetTexelSnappingBias",
-  "SetPortraitToAsset", "SetPortraitTextureRaw", "RegisterEvent", "UnregisterEvent", "SetScale",
+  "SetPortraitToAsset", "SetPortraitTextureRaw", "RegisterEvent", "UnregisterEvent",
 }) do Obj[name] = noop end
 
 function Obj:SetFontObject(f) self.__font = f end
@@ -83,6 +83,7 @@ function Obj:GetRight() return self.__right end
 function Obj:GetLeft() return self.__left or 0 end
 function Obj:GetTop() return self.__top end
 function Obj:SetScale(sc) self.__scale = sc end
+function Obj:SetScale(s) self.__scale = s end
 function Obj:GetScale() return self.__scale or 1 end
 function Obj:GetEffectiveScale()
   local parent = self.__parent
