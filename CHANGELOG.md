@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.9.8] - 2026-12-20
+### Shopping and the Auction House
+- Clicking an item on the Shopping List searches it in **TSM's** Auction House window too, when that's the one open (on its Browse tab; otherwise chat says to open it).
+
 ## [0.9.7] - 2026-12-20
 ### Debug
 - `/sc wipeall` deletes all of Supply Chain's saved data — every character, plan, price and setting — and reloads the UI, as on a fresh install. It asks first: type `/sc wipeall confirm` to do it.

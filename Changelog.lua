@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.9.8",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Shopping and the Auction House",
+        lines = {
+          "Clicking an item on the Shopping List searches it in **TSM's** Auction House window too, when that's the one open (on its Browse tab; otherwise chat says to open it).",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.7",
     date = "2026-12-20",
     sections = {

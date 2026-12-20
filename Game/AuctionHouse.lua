@@ -45,13 +45,30 @@ end
 
 local function nameOf(itemID) return App:NameOf(itemID) or ("Item #" .. itemID) end
 
+-- TSM's Auction House window, when it is the one showing (it replaces Blizzard's).
+local function tsmAuctionShown()
+  if not (TSM_API and TSM_API.IsUIVisible) then return false end
+  local ok, shown = pcall(TSM_API.IsUIVisible, "AUCTION")
+  return ok and shown and true or false
+end
+
 -- Searches an item in the Auction House's own search bar (the Shopping List's click).
--- Calling the bar's methods is all it does; no Blizzard frame is changed.
+-- Calling the bar's methods is all it does; no Blizzard frame is changed. With TSM's
+-- window showing, the item's link is inserted instead: TSM's Browse tab searches any
+-- item linked while it is open.
 function App:SearchAH(itemID)
   if not App.ah.open then return false end
   local name = App:NameOf(itemID)
   if not name then
     self:Say("Item #" .. itemID .. " isn't loaded yet: click again in a moment.")
+    return false
+  end
+  if tsmAuctionShown() then
+    local link = select(2, C_Item.GetItemInfo(itemID))
+    local ok, handled = false, false
+    if link and ChatEdit_InsertLink then ok, handled = pcall(ChatEdit_InsertLink, link) end
+    if ok and handled then return true end
+    self:Say("Open the Browse tab in TSM's Auction House window, then click " .. name .. " again.")
     return false
   end
   local frame = AuctionHouseFrame
