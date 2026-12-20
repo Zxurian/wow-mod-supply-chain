@@ -72,9 +72,7 @@ App.atMailbox = false
 -- Auction House purchases waiting in the mailbox (char.mailbox) are capped at what the
 -- inbox still holds from senders that aren't your characters or guildies, so items
 -- taken by hand or by any addon leave the Shopping List's "In mailbox". Skipped while
--- the inbox can't show every mail. A purchase younger than BOUGHT_GRACE seconds is
--- kept: its mail may not be listed yet.
-local BOUGHT_GRACE = 60
+-- the inbox can't show every mail.
 
 local function reconcileBought()
   local char = App.global.chars[App.charKey]
@@ -92,7 +90,7 @@ local function reconcileBought()
       end
     end
   end
-  ns.Obs.capBought(char.mailbox, inbox, time(), BOUGHT_GRACE)
+  ns.Obs.capBought(char.mailbox, inbox)
   App:Refresh()
 end
 

@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.10.1",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Shopping and the Auction House",
+        lines = {
+          "A purchase leaves **In mailbox** as soon as it's taken from the mail, even right after buying it.",
+        },
+      },
+    },
+  },
+  {
     version = "0.10.0",
     date = "2026-12-20",
     sections = {

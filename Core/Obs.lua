@@ -57,37 +57,27 @@ function Obs.forTasks(global)
   for charKey, c in pairs(global.chars or {}) do
     counts[charKey] = c.counts or {}
     bank[charKey] = c.bank or {}
-    local box = {}
-    for itemID, e in pairs(c.mailbox or {}) do box[itemID] = e.n end
-    mailbox[charKey] = box
+    mailbox[charKey] = c.mailbox or {}
   end
   return { counts = counts, bank = bank, mailbox = mailbox, sent = o.sent, received = o.received,
            crafted = o.crafted }
 end
 
 -- Auction House purchases go to the mailbox, not the bags. A character's purchases
--- still in the mail: mailbox = { [itemID] = { n, at (time of the last purchase) } }.
-function Obs.addBought(mailbox, itemID, n, now)
+-- still in the mail: mailbox = { [itemID] = n }.
+function Obs.addBought(mailbox, itemID, n)
   if itemID == nil or (n or 0) <= 0 then return mailbox end
-  local e = mailbox[itemID]
-  if not e then
-    e = { n = 0 }
-    mailbox[itemID] = e
-  end
-  e.n, e.at = e.n + n, now
+  mailbox[itemID] = (mailbox[itemID] or 0) + n
   return mailbox
 end
 
 -- At the mailbox: inbox = { [itemID] = n } attached to mails not from your characters.
 -- What was taken (by any addon or by hand) or is gone is no longer waiting: each record
--- is capped at what the inbox holds. A purchase made within grace seconds is left
--- alone: its mail may not be listed yet.
-function Obs.capBought(mailbox, inbox, now, grace)
-  for itemID, e in pairs(mailbox) do
-    if (now - (e.at or 0)) >= (grace or 0) then
-      local n = math.min(e.n, inbox[itemID] or 0)
-      if n > 0 then e.n = n else mailbox[itemID] = nil end
-    end
+-- is capped at what the inbox holds.
+function Obs.capBought(mailbox, inbox)
+  for itemID, n in pairs(mailbox) do
+    n = math.min(n, inbox[itemID] or 0)
+    mailbox[itemID] = n > 0 and n or nil
   end
   return mailbox
 end
