@@ -78,8 +78,10 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
   `/sc welcome` — the first-run Welcome window (shown at login until you have opened each of your professions; also a button in Options) ·
   `/sc clearah` — (debug) clear all saved Auction House data.
   `/supplychain` and the old `/cc` work too.
-- Minimap button: left-click opens/closes the window, right-click Options, drag to move.
-- Options are also under the game's AddOns settings as **Supply Chain**.
+- Minimap button: left-click opens/closes the window, right-click opens/closes Options, drag to move.
+- Options opens in its own window beside the Supply Chain window (also the gear by its close button),
+  so changes show there as you make them. Drag it elsewhere and it opens there from then on.
+  The same options are under the game's AddOns settings as **Supply Chain**.
 
 ## Development
 
