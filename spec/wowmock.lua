@@ -55,7 +55,7 @@ for _, name in ipairs({
   "StopMovingOrSizing", "SetFrameLevel", "SetToplevel", "Raise", "SetAlpha", "RegisterForClicks",
   "RegisterForDrag", "SetHighlightTexture", "SetPushedTexture", "SetDisabledTexture",
   "SetJustifyH", "SetJustifyV", "SetTextColor", "SetWordWrap", "SetNonSpaceWrap", "SetMaxLines", "SetTexCoord",
-  "SetVertexColor", "SetColorTexture", "SetRotation", "SetDesaturated", "SetBlendMode", "SetDrawLayer",
+  "SetColorTexture", "SetRotation", "SetDesaturated", "SetBlendMode", "SetDrawLayer",
   "SetAutoFocus", "SetNumeric", "SetMaxLetters", "SetCursorPosition", "ClearFocus", "SetFocus", "HighlightText",
   "SetTextInsets", "SetHitRectInsets", "SetNormalFontObject", "SetHighlightFontObject", "SetDisabledFontObject",
   "SetMotionScriptsWhileDisabled", "UpdateScrollChildRect", "SetVerticalScroll", "SetHorizontalScroll",
@@ -64,6 +64,8 @@ for _, name in ipairs({
 }) do Obj[name] = noop end
 
 function Obj:SetFontObject(f) self.__font = f end
+function Obj:SetVertexColor(r, g, b, a) self.__vertex = { r, g, b, a } end
+function Obj:GetVertexColor() return unpack(self.__vertex or { 1, 1, 1, 1 }) end
 function Obj:SetFrameStrata(s) self.__strata = s end
 function Obj:GetFrameStrata() return self.__strata or "MEDIUM" end
 function Obj:SetSize(w, h) self.__w, self.__h = w, h end
@@ -214,6 +216,8 @@ local function applyTemplate(world, o, template)
     elseif t == "UICheckButtonTemplate" then
       o.__fields = o.__fields or {}
       o.__fields.Text = newObj(world, "FontString", nil, o)
+      local checked = newObj(world, "Texture", nil, o)
+      o.__fields.GetCheckedTexture = function() return checked end
     elseif t == "UIPanelButtonTemplate" or t == "PanelTabButtonTemplate" or t == "InputBoxTemplate"
         or t == "BackdropTemplate" or t == "InsetFrameTemplate" or t == "UIPanelCloseButton" then
       -- no children the addon reads

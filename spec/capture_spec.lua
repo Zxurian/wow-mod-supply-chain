@@ -164,7 +164,8 @@ describe("Capture", function()
 
   it("lists crafting professions", function()
     assert.is_true(ns.Capture.CRAFTING.Tailoring); assert.is_true(ns.Capture.CRAFTING["First Aid"])
-    assert.is_nil(ns.Capture.CRAFTING.Herbalism); assert.is_nil(ns.Capture.CRAFTING.Skinning)
+    assert.is_true(ns.Capture.CRAFTING.Skinning); assert.is_true(ns.Capture.CRAFTING.Fishing)
+    assert.is_nil(ns.Capture.CRAFTING.Herbalism)
   end)
 
   it("Mining counts as crafting (smelting) and is ticked like the others", function()

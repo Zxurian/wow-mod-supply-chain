@@ -1406,6 +1406,27 @@ describe("in game (fake client)", function()
       assert.is_true(w.env.SupplyChainWelcome:IsShown())
     end)
 
+    it("ticks in green, and lists gathering professions, ticked once their window opens", function()
+      local w = newWorld{ professionList = { { "Tailoring", 100 }, { "Fishing", 50 } },
+                          professionIndices = { 1, nil, nil, 2 } }:login()
+      local t = text(w, "SupplyChainWelcome")
+      assert.is_true(has(t, "Fishing")); assert.is_true(has(t, "Tailoring"))
+      w:openProfession({ name = "Fishing", recipes = {} })
+      w:closeProfession()
+      -- Only Fishing has been opened: one box ticked, one not.
+      local ticked, unticked = {}, {}
+      for _, c in ipairs(checks(w)) do
+        if c:IsShown() then table.insert(c:GetChecked() and ticked or unticked, c) end
+      end
+      assert.equal(1, #ticked); assert.equal(1, #unticked)
+      local fishing = ticked[1]
+      assert.is_true(fishing:IsEnabled())
+      local r, g, b = fishing:GetCheckedTexture():GetVertexColor()
+      assert.is_true(g > 0.8 and r < 0.5 and b < 0.5)
+      fishing:Click()
+      assert.is_true(fishing:GetChecked())
+    end)
+
     it("draws above the Supply Chain window opened with a profession", function()
       local w = newWorld():login()
       w:openProfession(tailoring())

@@ -1,5 +1,4 @@
--- First-run Welcome checklist: which crafting professions of a character have been
--- opened. Pure Lua: no WoW API calls.
+-- First-run Welcome checklist: which professions of a character have been opened. Pure Lua: no WoW API calls.
 local _, ns = ...
 
 local Welcome = {}
@@ -18,10 +17,8 @@ function Welcome.checklist(global, charKey)
   end
   local list = {}
   for name in pairs(char.professions or {}) do
-    if ns.Capture.CRAFTING[name] then
-      local opened = (char.opened and char.opened[name]) or fromKnown[name] or false
-      list[#list + 1] = { profession = name, opened = opened and true or false }
-    end
+    local opened = (char.opened and char.opened[name]) or fromKnown[name] or false
+    list[#list + 1] = { profession = name, opened = opened and true or false }
   end
   table.sort(list, function(a, b) return a.profession < b.profession end)
   return list

@@ -1,4 +1,4 @@
--- First-run Welcome window: a checklist of this character's crafting professions,
+-- First-run Welcome window: a checklist of this character's professions,
 -- ticked as each is opened, so Supply Chain learns their recipes. Shown at login while one is still unopened,
 -- and any time by /sc welcome or the Options button.
 local _, ns = ...
@@ -20,13 +20,16 @@ function WelcomeWindow:render()
   c:Reset()
   local list = ns.Welcome.checklist(App.global, App.charKey)
   if #list == 0 then
-    line(c, "This character has no crafting profession. Log in on your crafters and open their professions.")
+    line(c, "This character has no profession. Log in on your crafters and open their professions.")
   else
     line(c, "Open each of your professions once, so Supply Chain can learn its recipes:")
     local allOpened = true
     for _, e in ipairs(list) do
-      local check = c:Check(24, c.y, e.opened)
-      check:Disable()
+      -- Read-only, but not disabled: a disabled box draws its tick grey.
+      local check = c:Check(24, c.y, e.opened, function(b) b:SetChecked(e.opened) end)
+      check:EnableMouse(false)
+      local tick = check.GetCheckedTexture and check:GetCheckedTexture()
+      if tick then tick:SetVertexColor(0.2, 1, 0.2) end
       c:Text(50, c.y + 3, CONTENT_WIDTH - 60, e.profession)
       c.y = c.y + 22
       if not e.opened then allOpened = false end

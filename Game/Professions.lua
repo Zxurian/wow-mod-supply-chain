@@ -41,7 +41,12 @@ local function capture()
   local profession = ns.Capture.professionName(base and base.professionName)
   if not profession or profession == "" or capturedThisOpen[profession] then return end
   local ids = C_TradeSkillUI.GetAllRecipeIDs and C_TradeSkillUI.GetAllRecipeIDs()
-  if not ids or #ids == 0 then return end
+  if not ids or #ids == 0 then
+    -- A window with no recipes (or none yet) still counts as opened for the Welcome window.
+    ns.Capture.storeProfession(App.global, App.charKey, {}, isLinked(), profession)
+    App:Refresh()
+    return
+  end
 
   capturedThisOpen[profession] = true
   busy = true
