@@ -33,6 +33,10 @@ local function itemRow(c, row, note, index, grey)
     local cost = Kit.Money(row.cost)
     if row.approx then cost = "~" .. cost end
     c:Text(CONTENT_WIDTH - 100, y + 2, 96, cost, { justify = "RIGHT", font = GameFontHighlight })
+  elseif (row.bought or 0) > 0 then
+    c:Text(CONTENT_WIDTH - 100, y + 2, 96, Kit.YELLOW .. "In mailbox|r", { justify = "RIGHT" })
+  else
+    c:Text(CONTENT_WIDTH - 100, y + 2, 96, Kit.GREEN .. "Have|r", { justify = "RIGHT" })
   end
   -- At a merchant who sells it: buy what is missing in one click.
   if not grey and row.toBuy > 0 and App.merchantItems and App.merchantItems[row.itemID]
@@ -46,6 +50,19 @@ local function itemRow(c, row, note, index, grey)
   c.y = c.y + ROW
 end
 
+-- Bought at the Auction House but not yet taken from the mail.
+local function boughtNote(row)
+  return Kit.YELLOW .. row.bought .. " bought, in the mailbox|r"
+end
+
+-- A Done row: what was bought (still in the mailbox) apart from what you have.
+local function doneNote(row)
+  local parts = {}
+  if (row.bought or 0) > 0 then parts[#parts + 1] = boughtNote(row) end
+  if row.have > 0 then parts[#parts + 1] = Kit.GREY .. "have " .. row.have .. "|r" end
+  return table.concat(parts, "   ")
+end
+
 local function ahNote(row)
   local parts = {}
   if row.cost == nil then
@@ -55,6 +72,7 @@ local function ahNote(row)
       .. Kit.GREY .. " each|r"
   end
   if row.have > 0 then parts[#parts + 1] = Kit.GREY .. "need " .. row.need .. ", have " .. row.have .. "|r" end
+  if (row.bought or 0) > 0 then parts[#parts + 1] = boughtNote(row) end
   if row.short then parts[#parts + 1] = Kit.ORANGE .. "short: not enough listed|r" end
   if row.ageSeconds and row.ageSeconds > STALE_SECONDS then
     parts[#parts + 1] = Kit.GREY .. "stale (" .. Kit.Age(row.ageSeconds) .. ")|r"
@@ -66,6 +84,7 @@ local function vendorNote(row)
   local parts = { Kit.GREY .. (row.vendor or "?") .. ", " .. (row.zone or "?") .. "|r" }
   if row.lot and row.lot > 1 then parts[#parts + 1] = Kit.GREY .. "sold in " .. row.lot .. "|r" end
   if row.have > 0 then parts[#parts + 1] = Kit.GREY .. "need " .. row.need .. ", have " .. row.have .. "|r" end
+  if (row.bought or 0) > 0 then parts[#parts + 1] = boughtNote(row) end
   return table.concat(parts, "   ")
 end
 
@@ -192,7 +211,7 @@ function ShoppingWindow:render(c, win)
 
   if #list.done > 0 then
     c:Header("Done")
-    for i, row in ipairs(list.done) do itemRow(c, row, Kit.GREY .. "have " .. row.have .. "|r", i, true) end
+    for i, row in ipairs(list.done) do itemRow(c, row, doneNote(row), i, true) end
   end
 
   local ah = (list.ahApprox and "~" or "") .. Kit.Money(list.ahTotal)

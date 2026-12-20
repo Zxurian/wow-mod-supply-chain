@@ -132,12 +132,20 @@ local function shopping(steps, obs, ps, now, charKey)
         if not seen[s.char][s.itemID] then seen[s.char][s.itemID] = true; o.items = o.items + 1 end
       end
     elseif s.kind == "buy" then
-      local have = ns.Tasks.progress(s, obs) + ns.Tasks.inBank(s, obs)
+      local have = math.min(ns.Tasks.progress(s, obs) + ns.Tasks.inBank(s, obs), s.quantity)
       raw[s.itemID] = (raw[s.itemID] or 0) + s.quantity
-      remaining[s.itemID] = (remaining[s.itemID] or 0) + math.min(have, s.quantity)
+      remaining[s.itemID] = (remaining[s.itemID] or 0) + have
     end
   end
-  local list = ns.ShoppingList.build({ raw = raw, remaining = remaining }, ps, { now = now })
+  -- Bought at the Auction House, still in the mail: counted once per item, up to what
+  -- is not had already.
+  local bought = {}
+  local box = (obs.mailbox and obs.mailbox[charKey]) or {}
+  for itemID, need in pairs(raw) do
+    local n = math.min(box[itemID] or 0, need - (remaining[itemID] or 0))
+    if n > 0 then bought[itemID] = n end
+  end
+  local list = ns.ShoppingList.build({ raw = raw, remaining = remaining, bought = bought }, ps, { now = now })
   list.others = {}
   for _, o in pairs(others) do list.others[#list.others + 1] = o end
   table.sort(list.others, function(x, y) return x.char < y.char end)

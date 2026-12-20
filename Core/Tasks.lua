@@ -255,14 +255,23 @@ function Tasks.inBank(step, obs)
   return get(obs and obs.bank, step.char, step.itemID)
 end
 
--- What a buy step still has to buy: its quantity less what is in the bags (or
--- already passed on / used) and in the bank. Bank items only need fetching.
-function Tasks.toBuy(step, obs)
-  local have = Tasks.progress(step, obs)
-  return math.max(0, step.quantity - have - Tasks.inBank(step, obs))
+-- How many of the step's item its character bought at the Auction House and has not
+-- yet taken from the mailbox.
+function Tasks.inMailbox(step, obs)
+  if step.itemID == nil then return 0 end
+  return get(obs and obs.mailbox, step.char, step.itemID)
 end
 
--- Where an open buy step's items come from: { { kind = "bank", n }, { kind = "buy", n,
+-- What a buy step still has to buy: its quantity less what is in the bags (or
+-- already passed on / used), in the bank and bought (waiting in the mailbox). Bank and
+-- mailbox items only need fetching.
+function Tasks.toBuy(step, obs)
+  local have = Tasks.progress(step, obs)
+  return math.max(0, step.quantity - have - Tasks.inBank(step, obs) - Tasks.inMailbox(step, obs))
+end
+
+-- Where an open buy step's items come from: { { kind = "bank", n }, { kind = "mailbox", n }
+-- (bought, waiting in the mail), { kind = "buy", n,
 -- source = "vendor"|"ah"|nil, vendor, zone } }, a part omitted when it is 0. where =
 -- { source, vendor, zone } says where the buying is cheapest. Empty for other kinds or a met step.
 function Tasks.sources(step, obs, where)
@@ -272,6 +281,8 @@ function Tasks.sources(step, obs, where)
   if done then return out end
   local bank = math.min(Tasks.inBank(step, obs), (target or step.quantity) - have)
   if bank > 0 then out[#out + 1] = { kind = "bank", n = bank } end
+  local mailbox = math.min(Tasks.inMailbox(step, obs), (target or step.quantity) - have - bank)
+  if mailbox > 0 then out[#out + 1] = { kind = "mailbox", n = mailbox } end
   local n = Tasks.toBuy(step, obs)
   if n > 0 then
     where = where or {}

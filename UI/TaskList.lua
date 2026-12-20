@@ -112,6 +112,8 @@ local function sourceLines(step, s, done)
   for _, src in ipairs(ns.Tasks.sources(step, s.obs, where)) do
     if src.kind == "bank" then
       lines[#lines + 1] = "Withdraw " .. src.n .. " from the bank"
+    elseif src.kind == "mailbox" then
+      lines[#lines + 1] = "Take " .. src.n .. " from the mailbox (bought)"
     elseif src.source == "vendor" and src.vendor then
       lines[#lines + 1] = "Buy " .. src.n .. " from " .. src.vendor .. (src.zone and (" (" .. src.zone .. ")") or "")
     elseif src.source == "vendor" or src.source == "ah" then

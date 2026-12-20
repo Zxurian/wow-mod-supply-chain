@@ -596,8 +596,28 @@ function M.new(data)
   env.SendMail = function(to, subject)
     w.mail.sentTo, w.mail.subject = to, subject
   end
-  env.TakeInboxItem = function() end
-  env.AutoLootMailItem = function() end
+  -- Taking from the inbox: the attachment moves to the bags (w.mail.bagsFull: it stays),
+  -- the inbox updates, then the bags. A mail left with nothing attached goes.
+  local function take(i, a)
+    local m = w.mail.inbox[i]
+    local it = m and m.items[a]
+    if not it or w.mail.bagsFull then return end
+    m.items[a] = nil
+    w.bags[it.itemID] = (w.bags[it.itemID] or 0) + it.count
+  end
+  local function taken(i)
+    local m = w.mail.inbox[i]
+    if m and next(m.items) == nil then table.remove(w.mail.inbox, i) end
+    w:fire("MAIL_INBOX_UPDATE")
+    w:fire("BAG_UPDATE_DELAYED")
+  end
+  env.TakeInboxItem = function(i, a) take(i, a); taken(i) end
+  env.AutoLootMailItem = function(i)
+    local m = w.mail.inbox[i]
+    for a in pairs(m and m.items or {}) do take(i, a) end
+    taken(i)
+  end
+  env.GetInboxNumItems = function() return #w.mail.inbox, #w.mail.inbox end
   env.GetSendMailItem = function(i)
     local s = w.mail.send[i]
     if s then return "x", s.itemID, 0, s.count end
@@ -713,9 +733,9 @@ function M.new(data)
           l.quantity, left = l.quantity - take, left - take
         end
         w.money = w.money - total
-        w.bags[id] = (w.bags[id] or 0) + qty
+        -- As in game: what you buy is mailed to you.
+        table.insert(w.mail.inbox, { sender = "Auction House", items = { { itemID = id, count = qty } } })
         w:fire("COMMODITY_PURCHASE_SUCCEEDED")
-        w:fire("BAG_UPDATE_DELAYED")
       end)
     end),
     CancelCommoditiesPurchase = function() w.ah.cancels = w.ah.cancels + 1; w.ah.pending = nil end,

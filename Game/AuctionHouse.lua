@@ -419,15 +419,28 @@ App:OnEnableDo(function(app)
     cancelQuote()
     app:Refresh()
   end)
+  -- What was last confirmed, by Buy next or anything else: on success it is recorded
+  -- as waiting in the mailbox (Auction House purchases are mailed).
+  if has("ConfirmCommoditiesPurchase") then
+    hooksecurefunc(C_AuctionHouse, "ConfirmCommoditiesPurchase", function(itemID, qty)
+      app.ah.confirmed = { itemID = itemID, qty = qty }
+    end)
+  end
   app:SafeRegister(AuctionHouse, "COMMODITY_PURCHASE_SUCCEEDED", function()
+    local c = app.ah.confirmed
+    app.ah.confirmed = nil
+    if c then app:RecordBought(c.itemID, c.qty) end
     local q = app.ah.quote
-    if not (q and q.state == "buying") then return end
-    app:Say("Bought " .. what(q) .. " for " .. ns.Money.format(q.total) .. ".")
-    app.ah.skip[q.itemID] = true   -- bag counts arrive a moment later: don't buy it twice
-    app.ah.quote = nil
+    if q and q.state == "buying" then
+      app:Say("Bought " .. what(q) .. " for " .. ns.Money.format(q.total) .. ".")
+      -- The scrape still lists what was just bought: leave the rest of a partial buy for later.
+      app.ah.skip[q.itemID] = true
+      app.ah.quote = nil
+    end
     app:Refresh()
   end)
   app:SafeRegister(AuctionHouse, "COMMODITY_PURCHASE_FAILED", function()
+    app.ah.confirmed = nil
     local q = app.ah.quote
     if not q then return end
     app:Say("Buying " .. what(q) .. " failed.")
@@ -443,6 +456,15 @@ App:OnEnableDo(function(app)
     app:Refresh()
   end)
 end)
+
+-- Records an Auction House purchase as waiting in this character's mailbox (only items
+-- the plans use): the Shopping List counts it as bought until it is taken from the mail.
+function App:RecordBought(itemID, qty)
+  if itemID == nil or not self:ReachableItems()[itemID] then return end
+  local char = ns.DB.ensureChar(self.global, self.charKey)
+  char.mailbox = char.mailbox or {}
+  ns.Obs.addBought(char.mailbox, itemID, qty, time())
+end
 
 -- Debug: "/cc clearah" forgets every saved Auction House price (scrapes and your own
 -- searches), which items aren't commodities, and whether confirming needs a click.

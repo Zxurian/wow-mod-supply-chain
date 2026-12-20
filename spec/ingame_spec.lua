@@ -895,13 +895,87 @@ describe("in game (fake client)", function()
         assert.same({ { itemID = THREAD, quantity = 2 } }, w.ah.starts)
         assert.same({ { itemID = THREAD, quantity = 2 } }, w.ah.confirms)
         assert.is_true(chatHas(w, "Bought 2 Fine Thread for 2s"))
-        assert.equal(2, w.bags[THREAD])
+        assert.is_nil(w.bags[THREAD])                                  -- mailed, not in the bags
         local t = frameText(w)
         assert.is_true(has(t, "Done"), t)
+        assert.is_true(has(t, "In mailbox"), t)
         assert.is_true(has(t, "Buy next: 9 Wool Cloth"), t)
-        local S = w.ns.App:Compute()
-        assert.is_true(w.ns.Tasks.isDone(S.byId["buy:Main Smith:" .. THREAD], S.obs, w.ns.App.global.overrides))
         assert.same({}, w.blocked)
+      end)
+
+      describe("what was bought", function()
+        local function thread(w)
+          local S = w.ns.App:Compute()
+          return S.byId["buy:Main Smith:" .. THREAD], S
+        end
+        local function boughtThread()
+          local w = scraped()
+          click(w, "Buy next"); w:runTimers(); w:runTimers()
+          return w
+        end
+
+        it("is saved as waiting in the mailbox, and isn't bought again on the next visit", function()
+          local w = boughtThread()
+          assert.same({ [THREAD] = { n = 2, at = w.ns.App.global.chars["Main Smith"].mailbox[THREAD].at } },
+                      w.ns.App.global.chars["Main Smith"].mailbox)
+          w:fire("AUCTION_HOUSE_CLOSED"); w:openAH(); w:runTimers()
+          assert.is_table(Mock.findButton(frame(w), "Buy next: 9 Wool Cloth"))
+          click(w, "Buy next"); w:runTimers()
+          assert.equal(WOOL, w.ah.starts[#w.ah.starts].itemID)
+          local step, S = thread(w)
+          assert.equal(0, w.ns.Tasks.toBuy(step, S.obs))
+          assert.is_false(w.ns.Tasks.isDone(step, S.obs, w.ns.App.global.overrides))   -- not picked up yet
+        end)
+
+        it("the Task List says to take it from the mailbox", function()
+          local w = boughtThread()
+          w:slashCmd("cc", "tasks")
+          local t = frameText(w)
+          assert.is_true(has(t, "Take 2 from the mailbox (bought)"), t)
+        end)
+
+        it("taken from the mailbox: picked up, the task ticks and the record goes", function()
+          local w = boughtThread()
+          w:fire("AUCTION_HOUSE_CLOSED")
+          w:runTimers(120)
+          w:fire("MAIL_SHOW"); w:fire("MAIL_INBOX_UPDATE"); w:runTimers()
+          assert.equal(2, w.ns.App.global.chars["Main Smith"].mailbox[THREAD].n)   -- still in the inbox
+          w.env.AutoLootMailItem(1); w:runTimers()
+          assert.equal(2, w.bags[THREAD])
+          assert.is_nil(w.ns.App.global.chars["Main Smith"].mailbox[THREAD])
+          local step, S = thread(w)
+          assert.is_true(w.ns.Tasks.isDone(step, S.obs, w.ns.App.global.overrides))
+          w.ns.App:ShowMain(w.ns.Window.TAB_SHOPPING); w:runTimers()
+          local t = frameText(w)
+          assert.is_false(has(t, "In mailbox"), t); assert.is_true(has(t, "Have"), t)
+        end)
+
+        it("stays waiting when the bags are full", function()
+          local w = boughtThread()
+          w:runTimers(120)
+          w.mail.bagsFull = true
+          w:fire("MAIL_SHOW"); w.env.AutoLootMailItem(1); w:runTimers()
+          assert.equal(2, w.ns.App.global.chars["Main Smith"].mailbox[THREAD].n)
+        end)
+
+        it("an item an alt mailed doesn't stand in for the purchase", function()
+          local w = boughtThread()
+          w.ns.DB.ensureChar(w.ns.App.global, "Main Alt")
+          w.mail.inbox = { { sender = "Main Alt", items = { { itemID = THREAD, count = 5 } } } }
+          w:runTimers(120)
+          w:fire("MAIL_SHOW"); w:fire("MAIL_INBOX_UPDATE"); w:runTimers()
+          assert.is_nil(w.ns.App.global.chars["Main Smith"].mailbox[THREAD])
+        end)
+
+        it("a purchase made in Blizzard's own buy panel is recorded too", function()
+          local w = scraped()
+          w.hardware = true
+          w.env.C_AuctionHouse.StartCommoditiesPurchase(WOOL, 9); w:runTimers()
+          w.env.C_AuctionHouse.ConfirmCommoditiesPurchase(WOOL, 9); w:runTimers()
+          w.hardware = false
+          assert.equal(9, w.ns.App.global.chars["Main Smith"].mailbox[WOOL].n)
+          assert.is_table(Mock.findButton(frame(w), "Buy next: 2 Fine Thread"))
+        end)
       end)
 
       it("asks when the price is over the guard, and Buy anyway buys", function()
