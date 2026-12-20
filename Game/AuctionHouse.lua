@@ -463,7 +463,7 @@ function App:RecordBought(itemID, qty)
   if itemID == nil or not self:ReachableItems()[itemID] then return end
   local char = ns.DB.ensureChar(self.global, self.charKey)
   char.mailbox = char.mailbox or {}
-  ns.Obs.addBought(char.mailbox, itemID, qty, time())
+  ns.Obs.addBought(char.mailbox, itemID, qty)
 end
 
 -- Debug: "/cc clearah" forgets every saved Auction House price (scrapes and your own

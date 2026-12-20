@@ -104,26 +104,20 @@ describe("Obs", function()
   describe("Auction House purchases waiting in the mailbox", function()
     it("adds up what was bought, per item, with when", function()
       local box = {}
-      ns.Obs.addBought(box, 2589, 4, 100)
-      ns.Obs.addBought(box, 2589, 2, 150)
-      assert.same({ [2589] = { n = 6, at = 150 } }, box)
+      ns.Obs.addBought(box, 2589, 4)
+      ns.Obs.addBought(box, 2589, 2)
+      assert.same({ [2589] = 6 }, box)
     end)
 
     it("the inbox caps what is still waiting: taken items leave it", function()
-      local box = { [2589] = { n = 6, at = 0 }, [2320] = { n = 3, at = 0 }, [4306] = { n = 2, at = 0 } }
-      ns.Obs.capBought(box, { [2589] = 4, [4306] = 9 }, 1000, 60)
-      assert.same({ [2589] = { n = 4, at = 0 }, [4306] = { n = 2, at = 0 } }, box)
-    end)
-
-    it("a purchase made in the last moments isn't capped (its mail may not be listed yet)", function()
-      local box = { [2589] = { n = 6, at = 990 } }
-      ns.Obs.capBought(box, {}, 1000, 60)
-      assert.equal(6, box[2589].n)
+      local box = { [2589] = 6, [2320] = 3, [4306] = 2 }
+      ns.Obs.capBought(box, { [2589] = 4, [4306] = 9 })
+      assert.same({ [2589] = 4, [4306] = 2 }, box)
     end)
 
     it("forTasks lists each character's mailbox counts", function()
       local g = ns.DB.ensure({})
-      ns.DB.ensureChar(g, "Main-R").mailbox = { [2589] = { n = 4, at = 0 } }
+      ns.DB.ensureChar(g, "Main-R").mailbox = { [2589] = 4 }
       ns.DB.ensureChar(g, "Alt-R")
       local obs = ns.Obs.forTasks(g)
       assert.same({ [2589] = 4 }, obs.mailbox["Main-R"]); assert.same({}, obs.mailbox["Alt-R"])

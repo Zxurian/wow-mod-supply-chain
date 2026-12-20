@@ -916,8 +916,7 @@ describe("in game (fake client)", function()
 
         it("is saved as waiting in the mailbox, and isn't bought again on the next visit", function()
           local w = boughtThread()
-          assert.same({ [THREAD] = { n = 2, at = w.ns.App.global.chars["Main Smith"].mailbox[THREAD].at } },
-                      w.ns.App.global.chars["Main Smith"].mailbox)
+          assert.same({ [THREAD] = 2 }, w.ns.App.global.chars["Main Smith"].mailbox)
           w:fire("AUCTION_HOUSE_CLOSED"); w:openAH(); w:runTimers()
           assert.is_table(Mock.findButton(frame(w), "Buy next: 9 Wool Cloth"))
           click(w, "Buy next"); w:runTimers()
@@ -937,9 +936,8 @@ describe("in game (fake client)", function()
         it("taken from the mailbox: picked up, the task ticks and the record goes", function()
           local w = boughtThread()
           w:fire("AUCTION_HOUSE_CLOSED")
-          w:runTimers(120)
           w:fire("MAIL_SHOW"); w:fire("MAIL_INBOX_UPDATE"); w:runTimers()
-          assert.equal(2, w.ns.App.global.chars["Main Smith"].mailbox[THREAD].n)   -- still in the inbox
+          assert.equal(2, w.ns.App.global.chars["Main Smith"].mailbox[THREAD])   -- still in the inbox
           w.env.AutoLootMailItem(1); w:runTimers()
           assert.equal(2, w.bags[THREAD])
           assert.is_nil(w.ns.App.global.chars["Main Smith"].mailbox[THREAD])
@@ -952,17 +950,15 @@ describe("in game (fake client)", function()
 
         it("stays waiting when the bags are full", function()
           local w = boughtThread()
-          w:runTimers(120)
           w.mail.bagsFull = true
           w:fire("MAIL_SHOW"); w.env.AutoLootMailItem(1); w:runTimers()
-          assert.equal(2, w.ns.App.global.chars["Main Smith"].mailbox[THREAD].n)
+          assert.equal(2, w.ns.App.global.chars["Main Smith"].mailbox[THREAD])
         end)
 
         it("an item an alt mailed doesn't stand in for the purchase", function()
           local w = boughtThread()
           w.ns.DB.ensureChar(w.ns.App.global, "Main Alt")
           w.mail.inbox = { { sender = "Main Alt", items = { { itemID = THREAD, count = 5 } } } }
-          w:runTimers(120)
           w:fire("MAIL_SHOW"); w:fire("MAIL_INBOX_UPDATE"); w:runTimers()
           assert.is_nil(w.ns.App.global.chars["Main Smith"].mailbox[THREAD])
         end)
@@ -973,7 +969,7 @@ describe("in game (fake client)", function()
           w.env.C_AuctionHouse.StartCommoditiesPurchase(WOOL, 9); w:runTimers()
           w.env.C_AuctionHouse.ConfirmCommoditiesPurchase(WOOL, 9); w:runTimers()
           w.hardware = false
-          assert.equal(9, w.ns.App.global.chars["Main Smith"].mailbox[WOOL].n)
+          assert.equal(9, w.ns.App.global.chars["Main Smith"].mailbox[WOOL])
           assert.is_table(Mock.findButton(frame(w), "Buy next: 2 Fine Thread"))
         end)
       end)
