@@ -52,7 +52,7 @@ end
 local function noop() end
 for _, name in ipairs({
   "SetAllPoints", "EnableMouse", "EnableMouseWheel", "SetMovable", "SetClampedToScreen", "StartMoving",
-  "StopMovingOrSizing", "SetFrameStrata", "SetFrameLevel", "SetToplevel", "Raise", "SetAlpha", "RegisterForClicks",
+  "StopMovingOrSizing", "SetFrameLevel", "SetToplevel", "Raise", "SetAlpha", "RegisterForClicks",
   "RegisterForDrag", "SetHighlightTexture", "SetPushedTexture", "SetDisabledTexture",
   "SetJustifyH", "SetJustifyV", "SetTextColor", "SetWordWrap", "SetNonSpaceWrap", "SetMaxLines", "SetTexCoord",
   "SetVertexColor", "SetColorTexture", "SetRotation", "SetDesaturated", "SetBlendMode", "SetDrawLayer",
@@ -64,6 +64,8 @@ for _, name in ipairs({
 }) do Obj[name] = noop end
 
 function Obj:SetFontObject(f) self.__font = f end
+function Obj:SetFrameStrata(s) self.__strata = s end
+function Obj:GetFrameStrata() return self.__strata or "MEDIUM" end
 function Obj:SetSize(w, h) self.__w, self.__h = w, h end
 function Obj:SetWidth(w) self.__w = w end
 function Obj:SetHeight(h) self.__h = h end

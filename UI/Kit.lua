@@ -63,7 +63,8 @@ local function setTitle(f, title)
   end
 end
 
--- A standard game window (title bar, close button, inset). opts = { movable, escape }.
+-- A standard game window (title bar, close button, inset). opts = { movable, escape, strata }:
+-- strata puts the window in a higher layer, so it stays above windows in the default one.
 function Kit.Window(name, title, width, height, opts)
   opts = opts or {}
   local f = CreateFrame("Frame", name, UIParent, "ButtonFrameTemplate")
@@ -71,6 +72,7 @@ function Kit.Window(name, title, width, height, opts)
   setTitle(f, title)
   f:SetSize(width, height)
   f:SetPoint("CENTER")
+  if opts.strata then f:SetFrameStrata(opts.strata) end
   f:SetToplevel(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)

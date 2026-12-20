@@ -54,7 +54,7 @@ end
 function WelcomeWindow:Show()
   if not self.frame then
     local f = Kit.Window("SupplyChainWelcome", "Welcome to Supply Chain", WIDTH, HEIGHT,
-                         { movable = true, escape = true })
+                         { movable = true, escape = true, strata = "DIALOG" })
     self.frame = f
     local inset = Kit.PlaceInset(f, 30, 28)
     local _, content = Kit.Scroll(inset, CONTENT_WIDTH)
