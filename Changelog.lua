@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.10.5",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Supply Chain window",
+        lines = {
+          "The Supply Chain side tab on the profession window is the same size as the profession window's own side tabs, spaced like them.",
+        },
+      },
+    },
+  },
+  {
     version = "0.10.4",
     date = "2026-12-20",
     sections = {

@@ -296,15 +296,18 @@ describe("in game (fake client)", function()
       pf.__right = 1000
       local function sideTab(top)
         local t = w.env.CreateFrame("CheckButton", nil, pf)
-        t.__left, t.__right, t.__top = 1002, 1034, top
+        t.__left, t.__right, t.__top = 1002, 1050, top
+        t:SetSize(48, 48)
         return t
       end
-      sideTab(700); local lowest = sideTab(600); sideTab(650)
+      sideTab(700); local lowest = sideTab(580); sideTab(640)   -- 60 apart
       local inside = w.env.CreateFrame("Frame", nil, pf)             -- not a side tab: inside the window
       inside.__left, inside.__top = 500, 100
       w:openProfession(tailoring())
-      local point, rel, relPoint, x, y = w.env.SupplyChainProfessionTab:GetPoint(1)
-      assert.same({ "TOPLEFT", lowest, "BOTTOMLEFT", 0, -17 }, { point, rel, relPoint, x, y })
+      local b = w.env.SupplyChainProfessionTab
+      assert.equal(1.5, b:GetScale())                                 -- as big as theirs: 48 / 32
+      local point, rel, relPoint, x, y = b:GetPoint(1)
+      assert.same({ "TOPLEFT", lowest, "TOPLEFT", 0, -40 }, { point, rel, relPoint, x, y })   -- 60 below, in scaled units
     end)
 
     it("clears side tabs that stick out further", function()
