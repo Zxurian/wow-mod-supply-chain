@@ -53,7 +53,7 @@ local function noop() end
 for _, name in ipairs({
   "SetAllPoints", "EnableMouse", "EnableMouseWheel", "SetMovable", "SetClampedToScreen", "StartMoving",
   "StopMovingOrSizing", "SetToplevel", "Raise", "SetAlpha", "RegisterForClicks",
-  "RegisterForDrag", "SetHighlightTexture", "SetPushedTexture", "SetDisabledTexture",
+  "RegisterForDrag", "SetHighlightTexture", "SetCheckedTexture", "SetPushedTexture", "SetDisabledTexture",
   "SetJustifyH", "SetJustifyV", "SetTextColor", "SetWordWrap", "SetNonSpaceWrap", "SetMaxLines",
   "SetColorTexture", "SetRotation", "SetDesaturated", "SetBlendMode", "SetDrawLayer",
   "SetAutoFocus", "SetNumeric", "SetMaxLetters", "SetCursorPosition", "ClearFocus", "SetFocus", "HighlightText",

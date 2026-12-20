@@ -1,6 +1,6 @@
 -- The Supply Chain window: one game-style window with three tabs (Chain, Task
 -- List, Shopping List). It is opened and closed only by the player (minimap button,
--- slash commands, our icon tab on the profession window), never by the profession
+-- slash commands, our side tab on the profession window), never by the profession
 -- window itself (#19). While the profession window is open it sits beside it (clear of
 -- any tabs on that window's right edge); it can be dragged anywhere, and a dragged
 -- position is kept until "Reset window position" in Options. Blizzard frames are only
@@ -257,10 +257,12 @@ function Window:create()
   end)
   PanelTemplates_SetTab(f, self.tab)
   f:SetScript("OnShow", function()
+    self:syncProfessionTab()
     self.fitGear()
     App:Invalidate()
     self:render()
   end)
+  f:SetScript("OnHide", function() self:syncProfessionTab() end)
 end
 
 -- Opens on a tab (keeps the current one when tab is nil).
@@ -303,30 +305,61 @@ local function besideProfessions()
   Window:render()
 end
 
--- Our own tab at the bottom right of the profession window: the game's tab art with
--- Supply Chain's icon instead of a label. It opens and closes the window on the Chain
--- tab. It is a separate frame of ours, not one of that window's tabs: its own click
--- handler replaces the template's, so the profession window's tabs are never touched.
-local TAB_WIDTH, ICON_SIZE = 56, 20
-local function makeProfessionTab()
-  local tab = CreateFrame("Button", "SupplyChainProfessionTab", ProfessionsFrame, "PanelTabButtonTemplate")
-  tab:SetText("")
-  tab:SetPoint("TOPRIGHT", ProfessionsFrame, "BOTTOMRIGHT", -12, 2)
-  local function look()
-    if PanelTemplates_TabResize then PanelTemplates_TabResize(tab, 0, TAB_WIDTH) end
-    if PanelTemplates_DeselectTab then PanelTemplates_DeselectTab(tab) end   -- an unpicked tab's look
+-- Our own side tab on the profession window's right edge, under its own side tabs and
+-- drawn like them (the spellbook's skill-line tab: an icon in a square frame), with
+-- Supply Chain's icon. It opens and closes the window on the Chain tab and shows as
+-- picked while the window is open. A separate frame of ours: the profession window's
+-- tabs are only anchors.
+local TAB_SIZE, TAB_GAP, TAB_TOP = 32, 17, -60
+
+-- The profession window's own side tabs: its shown children lying wholly right of it.
+local function nativeSideTabs(pf, own)
+  local right, tabs = pf:GetRight(), {}
+  if not right then return tabs end
+  for _, child in ipairs({ pf:GetChildren() }) do
+    local left = child ~= own and child:IsShown() and child.GetLeft and child:GetLeft()
+    if left and left >= right - 4 then tabs[#tabs + 1] = child end
   end
-  look()
-  tab:HookScript("OnShow", look)   -- after the template's own OnShow resizes it to its (empty) label
-  local icon = tab:CreateTexture(nil, "OVERLAY")
-  icon:SetSize(ICON_SIZE, ICON_SIZE)
-  icon:SetTexture(Kit.ICON)
-  icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)   -- without the icon's own border
-  icon:SetPoint("CENTER", tab.Text or tab, "CENTER", 0, 0)
-  tab.icon = icon
+  return tabs
+end
+
+-- Under the lowest native side tab; at the top of the right edge when there is none.
+local function placeProfessionTab()
+  local tab, pf = Window.professionTab, ProfessionsFrame
+  if not (tab and pf) then return end
+  local lowest, lowestTop
+  for _, t in ipairs(nativeSideTabs(pf, tab)) do
+    local top = t:GetTop()
+    if top and (not lowestTop or top < lowestTop) then lowest, lowestTop = t, top end
+  end
+  tab:ClearAllPoints()
+  if lowest then
+    tab:SetPoint("TOPLEFT", lowest, "BOTTOMLEFT", 0, -TAB_GAP)
+  else
+    tab:SetPoint("TOPLEFT", pf, "TOPRIGHT", 0, TAB_TOP)
+  end
+end
+
+function Window:syncProfessionTab()
+  local tab = self.professionTab
+  if tab then tab:SetChecked(self.frame and self.frame:IsShown() or false) end
+end
+
+local function makeProfessionTab()
+  local tab = CreateFrame("CheckButton", "SupplyChainProfessionTab", ProfessionsFrame)
+  tab:SetSize(TAB_SIZE, TAB_SIZE)
+  local frameArt = tab:CreateTexture(nil, "BACKGROUND")
+  frameArt:SetSize(64, 64)
+  frameArt:SetTexture("Interface\\SpellBook\\SpellBook-SkillLineTab")
+  frameArt:SetPoint("TOPLEFT", tab, "TOPLEFT", -3, 11)
+  tab:SetNormalTexture(Kit.ICON)
+  tab.icon = tab:GetNormalTexture()
+  tab:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  tab:SetCheckedTexture("Interface\\Buttons\\CheckButtonHilight", "ADD")
   tab:SetScript("OnClick", function()
     if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB) end
     App:ToggleMain(Window.TAB_CHAIN)
+    Window:syncProfessionTab()
   end)
   tab:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -338,13 +371,22 @@ local function makeProfessionTab()
   return tab
 end
 
+-- The profession window lays out its side tabs as it shows: place ours now and again
+-- on the next frame.
+local function onProfessionsShown()
+  placeProfessionTab()
+  App:Later(placeProfessionTab)
+  Window:syncProfessionTab()
+  besideProfessions()
+end
+
 local hooked = false
 local function hookProfessions()
   if hooked or not ProfessionsFrame then return end
   hooked = true
-  ProfessionsFrame:HookScript("OnShow", besideProfessions)
   Window.professionTab = makeProfessionTab()
-  if ProfessionsFrame:IsShown() then besideProfessions() end
+  ProfessionsFrame:HookScript("OnShow", onProfessionsShown)
+  if ProfessionsFrame:IsShown() then onProfessionsShown() end
 end
 
 App:OnEnableDo(function(app)

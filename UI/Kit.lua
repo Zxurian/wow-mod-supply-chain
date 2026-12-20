@@ -7,7 +7,7 @@ local App = ns.App
 local Kit = {}
 ns.Kit = Kit
 
-Kit.ICON = "Interface\\Icons\\Trade_BlackSmithing"   -- Supply Chain's icon (minimap, profession tab)
+Kit.ICON = "Interface\\Icons\\Creatureportrait_blackrock_chainsofwoe"   -- Supply Chain's icon everywhere (also ## IconTexture in the TOC)
 Kit.GREEN = "|cff20ff20"
 Kit.RED = "|cffff4040"
 Kit.GREY = "|cff888888"

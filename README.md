@@ -42,7 +42,7 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
 
 ## Usage
 
-- Open a profession, then click the Supply Chain icon tab at its bottom right (or `/sc chain`): the **Supply Chain** window opens beside it on the Chain tab for
+- Open a profession, then click the Supply Chain side tab on its right edge, under its own side tabs (or `/sc chain`): the **Supply Chain** window opens beside it on the Chain tab for
   the selected recipe (picking another recipe brings it back to the Chain tab). Opening or closing the profession window
   never opens or closes the Supply Chain window; if it is already open, it moves beside the profession window and keeps its tab. Click a Buy or Craft cost to choose it; hover a price to see where it comes from (which vendor, Get Latest Prices or your price addon) and how old it is; **Add Work Order** adds
   the chain as a work order, whose tasks are fixed from then on (only their progress changes).

@@ -3,6 +3,24 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.10.4",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Supply Chain window",
+        lines = {
+          "The Supply Chain tab on the profession window is now a side tab on its right edge, under the profession window's own side tabs and drawn like them. It shows as picked while the Supply Chain window is open.",
+        },
+      },
+      {
+        title = "Icon",
+        lines = {
+          "Supply Chain has a new icon (Chains of Woe), used everywhere: the profession window tab, the minimap button and the addon list.",
+        },
+      },
+    },
+  },
+  {
     version = "0.10.3",
     date = "2026-12-20",
     sections = {
