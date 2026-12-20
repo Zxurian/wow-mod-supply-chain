@@ -121,15 +121,19 @@ function Window:create()
 
   -- A gear beside the close button: opens Options.
   local gear = CreateFrame("Button", "SupplyChainFrameOptionsButton", f)
-  gear:SetSize(16, 16)
+  gear:SetSize(18, 18)
   if f.CloseButton then
     gear:SetPoint("RIGHT", f.CloseButton, "LEFT", -2, 0)
   else
     gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -28, -4)
   end
   gear:SetFrameLevel(f:GetFrameLevel() + 10)
-  gear:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
-  gear:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+  -- An item icon every client ships, its border cropped off.
+  gear.icon = gear:CreateTexture(nil, "ARTWORK")
+  gear.icon:SetAllPoints(gear)
+  gear.icon:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
+  gear.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  gear:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
   gear:SetScript("OnClick", function() App.commands.options() end)
   gear:SetScript("OnEnter", function(btn)
     GameTooltip:SetOwner(btn, "ANCHOR_LEFT")
