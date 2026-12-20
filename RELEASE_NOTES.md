@@ -1,3 +1,3 @@
-## [0.8.2] - 2026-12-20
+## [0.8.3] - 2026-12-20
 ### Welcome window
-- The Welcome window stays on top of the Supply Chain window that opens with a profession.
+- The Welcome window only asks you to open each of your professions; the how-to steps are gone.

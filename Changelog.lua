@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.8.3",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Welcome window",
+        lines = {
+          "The Welcome window only asks you to open each of your professions; the how-to steps are gone.",
+        },
+      },
+    },
+  },
+  {
     version = "0.8.2",
     date = "2026-12-20",
     sections = {
