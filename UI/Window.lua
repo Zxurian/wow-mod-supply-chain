@@ -119,24 +119,46 @@ function Window:create()
     App.profile.window = { attached = false, point = point, relPoint = relPoint, x = x, y = y }
   end)
 
-  -- A gear beside the close button: opens Options.
+  -- A gear beside the close button: opens Options. Drawn as a pair to the close button:
+  -- its red square (no empty one ships, so the top half of the hide button, which has
+  -- its glyph only in the bottom half, drawn twice, the second flipped) with the game's
+  -- yellow gear on it.
+  local HIDE_UP, HIDE_DOWN = "Interface\\Buttons\\UI-Panel-HideButton-Up", "Interface\\Buttons\\UI-Panel-HideButton-Down"
+  local size = f.CloseButton and f.CloseButton:GetWidth() or 32
   local gear = CreateFrame("Button", "SupplyChainFrameOptionsButton", f)
-  gear:SetSize(18, 18)
+  gear:SetSize(size, size)
   if f.CloseButton then
-    gear:SetPoint("RIGHT", f.CloseButton, "LEFT", -2, 0)
+    -- both textures have transparent margins (the red square is the middle 18 of 32):
+    -- overlap them so the two squares sit 2 pixels apart
+    gear:SetPoint("RIGHT", f.CloseButton, "LEFT", size * 11 / 32, 0)
   else
-    gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -28, -4)
+    gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, 0)
   end
   -- Above the template's title-bar art, which sits at a fixed high level and would
   -- hide the gear (while still letting the mouse through): one above the close button.
   local closeLevel = f.CloseButton and f.CloseButton:GetFrameLevel() or f:GetFrameLevel()
   gear:SetFrameLevel(math.max(closeLevel, f:GetFrameLevel() + 10) + 1)
-  -- An item icon every client ships, its border cropped off.
+  gear.bgTop = gear:CreateTexture(nil, "BACKGROUND")
+  gear.bgTop:SetPoint("TOPLEFT"); gear.bgTop:SetPoint("TOPRIGHT")
+  gear.bgTop:SetHeight(size / 2)
+  gear.bgTop:SetTexCoord(0, 1, 0, 0.5)
+  gear.bgBottom = gear:CreateTexture(nil, "BACKGROUND")
+  gear.bgBottom:SetPoint("BOTTOMLEFT"); gear.bgBottom:SetPoint("BOTTOMRIGHT")
+  gear.bgBottom:SetHeight(size / 2)
+  gear.bgBottom:SetTexCoord(0, 1, 0.5, 0)
   gear.icon = gear:CreateTexture(nil, "ARTWORK")
-  gear.icon:SetAllPoints(gear)
-  gear.icon:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
-  gear.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  gear:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  gear.icon:SetSize(size * 14 / 32, size * 14 / 32)
+  gear.icon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
+  local function look(pressed)
+    local tex = pressed and HIDE_DOWN or HIDE_UP
+    gear.bgTop:SetTexture(tex); gear.bgBottom:SetTexture(tex)
+    gear.icon:ClearAllPoints()
+    gear.icon:SetPoint("CENTER", gear, "CENTER", pressed and 1 or 0, pressed and -1 or 0)
+  end
+  look(false)
+  gear:SetScript("OnMouseDown", function() look(true) end)
+  gear:SetScript("OnMouseUp", function() look(false) end)
+  gear:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight", "ADD")
   gear:SetScript("OnClick", function() App.commands.options() end)
   gear:SetScript("OnEnter", function(btn)
     GameTooltip:SetOwner(btn, "ANCHOR_LEFT")

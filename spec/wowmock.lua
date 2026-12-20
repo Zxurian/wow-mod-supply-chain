@@ -211,6 +211,7 @@ local function applyTemplate(world, o, template)
       o.__fields = o.__fields or {}
       o.__fields.Inset = newObj(world, "Frame", nil, o)
       o.__fields.CloseButton = newObj(world, "Button", nil, o)
+      o.__fields.CloseButton:SetSize(32, 32)
       o.__fields.CloseButton:SetScript("OnClick", function() o:Hide() end)
       -- The template's title-bar art and close button sit at fixed high levels.
       o.__fields.CloseButton:SetFrameLevel(510)

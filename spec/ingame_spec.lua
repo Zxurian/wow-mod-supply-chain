@@ -80,8 +80,16 @@ describe("in game (fake client)", function()
       assert.is_table(gear)
       local point, rel, relPoint = gear:GetPoint(1)
       assert.equal("RIGHT", point); assert.equal(w.env.SupplyChainFrame.CloseButton, rel); assert.equal("LEFT", relPoint)
-      -- an icon every client ships (UI-OptionsButton is missing on some, leaving it invisible)
-      assert.equal("Interface\\Icons\\INV_Misc_Gear_01", gear.icon:GetTexture())
+      -- the close button's red square (two mirrored top halves of the hide button, which has
+      -- no glyph there) with the game's yellow gear on it, so the two look like a pair
+      assert.equal("Interface\\Buttons\\UI-Panel-HideButton-Up", gear.bgTop:GetTexture())
+      assert.equal("Interface\\Buttons\\UI-Panel-HideButton-Up", gear.bgBottom:GetTexture())
+      assert.equal("Interface\\Buttons\\UI-OptionsButton", gear.icon:GetTexture())
+      assert.equal(w.env.SupplyChainFrame.CloseButton:GetWidth(), gear:GetWidth())
+      gear:GetScript("OnMouseDown")(gear)
+      assert.equal("Interface\\Buttons\\UI-Panel-HideButton-Down", gear.bgTop:GetTexture())
+      gear:GetScript("OnMouseUp")(gear)
+      assert.equal("Interface\\Buttons\\UI-Panel-HideButton-Up", gear.bgTop:GetTexture())
       -- above the template's title-bar art (which sits as high as the close button), or it can't be seen
       assert.is_true(gear:GetFrameLevel() > w.env.SupplyChainFrame.CloseButton:GetFrameLevel())
       gear:GetScript("OnEnter")(gear)
