@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.9.5",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Options",
+        lines = {
+          "The Price source and TSM price dropdowns are wider, so their choices aren't cut off.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.4",
     date = "2026-12-20",
     sections = {

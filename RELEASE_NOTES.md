@@ -1,3 +1,3 @@
-## [0.9.4] - 2026-12-20
-### Supply Chain window
-- The Options gear sits on a red square matching the close button of current clients (and still of older ones).
+## [0.9.5] - 2026-12-20
+### Options
+- The Price source and TSM price dropdowns are wider, so their choices aren't cut off.
