@@ -45,7 +45,7 @@ describe("TOC", function()
     assert.truthy(toc:find("## Author:", 1, true))
     assert.truthy(toc:find("## Interface:", 1, true))
     assert.truthy(toc:find("## SavedVariables: SupplyChainDB, CheapestCraftingDB", 1, true))
-    assert.equal("Crafting", toc:match("## Category:%s*([^\r\n]+)"))
+    assert.equal("Professions", toc:match("## Category:%s*([^\r\n]+)"))
   end)
 
   it("lists every addon Lua file and nothing missing", function()

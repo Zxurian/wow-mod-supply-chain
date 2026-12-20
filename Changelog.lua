@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.9.9",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Addon list",
+        lines = {
+          "Supply Chain is listed under **Professions** in the addon list (was **Crafting**).",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.8",
     date = "2026-12-20",
     sections = {
