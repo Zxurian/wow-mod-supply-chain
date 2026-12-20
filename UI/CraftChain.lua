@@ -60,7 +60,7 @@ end
 -- Hover text for what buying qty costs: where the price is from, and its age.
 function CraftChain:buyTip(itemID, qty)
   if not self.source then return nil end
-  return ns.ChainView.priceTip(self.source(itemID, qty), self.adapterName, Kit.Age)
+  return ns.ChainView.priceTip(self.source(itemID, qty), self.priceSource, Kit.Age)
 end
 
 -- One Buy or Craft cost cell. kind: "buy"|"craft".
@@ -276,7 +276,7 @@ function CraftChain:render(c, win)
   self.unclaimed = {}
   self.approx = chain.approx
   self.source = chain.source
-  self.adapterName = ns.PriceSources.resolve(App.profile.priceSource, _G)
+  self.priceSource = ns.PriceSources.describe(ns.PriceSources.resolve(App.profile.priceSource, _G), App.profile)
   for id, n in pairs(chain.inventory or {}) do self.unclaimed[id] = n end
   local byPath = nodeIndex(result.market, {})
   local rows = ns.ChainView.rows(result, S.expanded, function(id) return App:NameOf(id) end)

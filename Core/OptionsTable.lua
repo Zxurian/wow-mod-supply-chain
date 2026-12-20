@@ -84,6 +84,11 @@ function OptionsTable.build(global, profile, api)
   sourceValues.auto = "Automatic (" .. (SOURCE_LABELS[detected[1]] or detected[1]) .. ")"
   for _, name in ipairs(detected) do sourceValues[name] = SOURCE_LABELS[name] or name end
 
+  local tsmValues = {}
+  for i, p in ipairs(ns.PriceSources.TSM_PRICES) do
+    tsmValues[p[1]] = p[2] .. " (" .. p[1] .. ")"
+  end
+
   return {
     type = "group", name = "Supply Chain",
     args = {
@@ -99,6 +104,14 @@ function OptionsTable.build(global, profile, api)
         type = "select", order = 3, name = "Price source", values = sourceValues,
         get = function() return profile.priceSource end,
         set = function(_, v) profile.priceSource = v; changed() end,
+      },
+      tsmPrice = {
+        type = "select", order = 3.5, name = "TSM price",
+        desc = "Which TSM value prices an item when there's no direct AH scan from the last 15 minutes.",
+        values = tsmValues,
+        hidden = function() return ns.PriceSources.resolve(profile.priceSource, api.env) ~= "TSM" end,
+        get = function() return profile.tsmPrice end,
+        set = function(_, v) profile.tsmPrice = v; changed() end,
       },
       priceGuardPct = {
         type = "range", order = 4, name = "Price guard %", min = 0, max = 100, step = 1,

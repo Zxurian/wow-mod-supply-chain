@@ -268,7 +268,7 @@ describe("in game (fake client)", function()
       local w = chainWorld()
       local cell = choiceCell(w, "4314/2997", "buy")
       cell:GetScript("OnEnter")(cell)
-      assert.is_true(has(w.tooltip or "", "TSM market value"), tostring(w.tooltip))
+      assert.is_true(has(w.tooltip or "", "Price from: TSM (dbmarket)"), tostring(w.tooltip))
       assert.is_true(has(w.tooltip, "Click to buy this"), tostring(w.tooltip))
     end)
 

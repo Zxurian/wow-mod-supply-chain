@@ -137,23 +137,27 @@ end)
 
 describe("ChainView.priceTip", function()
   local age = function(s) return s .. "s" end
-  local tip = function(info, name) return ns.ChainView.priceTip(info, name, age) end
+  local tip = function(info, source) return ns.ChainView.priceTip(info, source, age) end
 
   it("says which vendor and how long ago", function()
-    assert.equal("Vendor: Ann, Elwynn\nPrice seen 60s ago",
+    assert.equal("Price from: Vendor (Ann, Elwynn, seen 60s ago)",
       tip({ where = "vendor", via = "vendor", vendor = "Ann", zone = "Elwynn", ageSeconds = 60 }))
+    assert.equal("Price from: Vendor (Ann, Elwynn)",
+      tip({ where = "vendor", via = "vendor", vendor = "Ann", zone = "Elwynn" }))
   end)
 
-  it("says a scrape's age and whether it is exact", function()
-    assert.equal("Auction House: Get Latest Prices 30s ago\nExact: from the listings",
+  it("says a direct scan's age and whether it is exact", function()
+    assert.equal("Price from: Direct AH scan (30s ago, exact from the listings)",
       tip({ where = "ah", via = "scrape", ageSeconds = 30, exact = true }))
-    assert.equal("Auction House: Get Latest Prices 30s ago\nEstimate: more than 15 minutes old, "
-      .. "or fewer listed than needed", tip({ where = "ah", via = "scrape", ageSeconds = 30, exact = false }))
+    assert.equal("Price from: Direct AH scan (30s ago, estimate: over 15 minutes old or fewer listed than needed)",
+      tip({ where = "ah", via = "scrape", ageSeconds = 30, exact = false }))
   end)
 
-  it("names the price addon", function()
-    assert.equal("Auction House: TSM market value\nEstimate (no Get Latest Prices in the last 15 minutes)",
-      tip({ where = "ah", via = "adapter" }, "TSM"))
+  it("names the price addon and which of its prices", function()
+    assert.equal("Price from: TSM (dbmarket)",
+      tip({ where = "ah", via = "adapter" }, { name = "TSM", detail = "dbmarket" }))
+    assert.equal("Price from: Auctioneer",
+      tip({ where = "ah", via = "adapter" }, { name = "Auctioneer" }))
   end)
 
   it("says when there is no price", function()

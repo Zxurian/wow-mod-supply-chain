@@ -20,7 +20,7 @@ ns.DB = DB
 DB.SCHEMA = 1
 
 DB.PROFILE_DEFAULTS = {
-  priceSource = "auto", priceGuardPct = 5, confirmNeedsClick = false, showChangelog = true,
+  priceSource = "auto", tsmPrice = "dbmarket", priceGuardPct = 5, confirmNeedsClick = false, showChangelog = true,
   minimap = { angle = 225, hide = false },
   -- attached: beside the profession window; otherwise { point, relPoint, x, y } on UIParent.
   window = { attached = true },
