@@ -104,8 +104,9 @@ describe("in game (fake client)", function()
       gear:Click(); w:runTimers()
       assert.equal(before + 1, #w.opened)
       assert.equal("dialog:SupplyChain", w.opened[#w.opened])
+      assert.is_true(w.env.SupplyChainOptionsFrame:IsShown())
       gear:Click(); w:runTimers()                               -- clicked again: closes it
-      assert.is_nil(w.libs["AceConfigDialog-3.0"].OpenFrames.SupplyChain)
+      assert.is_false(w.env.SupplyChainOptionsFrame:IsShown())
     end)
 
     it("the gear is the close button's size on screen, even when that changes", function()
@@ -135,30 +136,69 @@ describe("in game (fake client)", function()
       assert.equal(11, x)                                         -- overlaps the images' wide margins
     end)
 
-    it("opens Options beside the window, not over it, and keeps it there until it is moved", function()
+    it("opens Options beside the window, not over it, and keeps it there once it is moved", function()
       local w = newWorld():login()
       w.env.SupplyChainMinimapButton:Click("LeftButton"); w:runTimers()
-      local main, dialog = w.env.SupplyChainFrame, w.libs["AceConfigDialog-3.0"]
+      local main = w.env.SupplyChainFrame
       main.__left, main.__right, main.__top = 300, 1000, 700
       w.env.UIParent:SetSize(2000, 1200)
       local gear = w.env.SupplyChainFrameOptionsButton
       gear:Click(); w:runTimers()
-      local st = dialog:GetStatusTable("SupplyChain")
-      assert.equal(700, st.top); assert.equal(1004, st.left)             -- to the right, tops level
-      dialog:Open("SupplyChain")                                            -- the redraw after a change
-      assert.equal(700, select(5, dialog.OpenFrames.SupplyChain.frame:GetPoint(1)))
+      local opts = w.env.SupplyChainOptionsFrame
+      local point, rel, relPoint, x, y = opts:GetPoint(1)
+      assert.equal("TOPLEFT", point); assert.equal(w.env.UIParent, rel); assert.equal("BOTTOMLEFT", relPoint)
+      assert.equal(1004, x); assert.equal(700, y)                         -- to the right, tops level
       gear:Click(); w:runTimers()
 
       -- no room on the right: to the left
       main.__left, main.__right = 1400, 1900
       gear:Click(); w:runTimers()
-      assert.equal(1400 - 4 - st.width, st.left)
+      assert.equal(1400 - 4 - opts:GetWidth(), select(4, opts:GetPoint(1)))
       gear:Click(); w:runTimers()
 
       -- dragged somewhere else: it opens there from then on
-      st.top, st.left = 500, 20
+      opts:ClearAllPoints(); opts:SetPoint("CENTER", w.env.UIParent, "CENTER", 5, 6)
+      opts:__run("OnDragStop")
       gear:Click(); w:runTimers()
-      assert.equal(500, st.top); assert.equal(20, st.left)
+      assert.equal("CENTER", (opts:GetPoint(1)))
+    end)
+  end)
+
+  describe("Options window", function()
+    it("is a standard window: X in the corner and Esc close it, no Close button of AceGUI's", function()
+      local w = newWorld():login()
+      w:slashCmd("sc", "options"); w:runTimers()
+      local opts = w.env.SupplyChainOptionsFrame
+      assert.is_true(opts:IsShown())
+      assert.is_table(opts.CloseButton)
+      local found = false
+      for _, n in ipairs(w.env.UISpecialFrames) do if n == "SupplyChainOptionsFrame" then found = true end end
+      assert.is_true(found)
+      -- the options are drawn into the window, not into AceGUI's own frame
+      local dialog = w.libs["AceConfigDialog-3.0"]
+      assert.is_table(dialog.drawnInto.SupplyChain)
+      assert.equal("SupplyChainOptionsHost", dialog.drawnInto.SupplyChain.type)
+      opts.CloseButton:Click(); w:runTimers()
+      assert.is_false(opts:IsShown())
+      w:slashCmd("sc", "options"); w:runTimers()
+      assert.is_true(opts:IsShown())                           -- and opens again
+    end)
+
+    it("redraws after each change while it is open, once per frame", function()
+      local w = newWorld():login()
+      w:slashCmd("sc", "options"); w:runTimers()
+      local host = w.libs["AceConfigDialog-3.0"].drawnInto.SupplyChain
+      local drawn = host.drawn
+      local reg = w.libs["AceConfigRegistry-3.0"]
+      reg:NotifyChange("SupplyChain"); reg:NotifyChange("SupplyChain")
+      assert.equal(drawn, host.drawn)                           -- not under the control that changed
+      w:runTimers()
+      assert.equal(drawn + 1, host.drawn)
+      reg:NotifyChange("SomeOtherAddon"); w:runTimers()
+      assert.equal(drawn + 1, host.drawn)
+      w.env.SupplyChainOptionsFrame:Hide()
+      reg:NotifyChange("SupplyChain"); w:runTimers()
+      assert.equal(drawn + 1, host.drawn)                       -- closed: nothing to redraw
     end)
   end)
 
@@ -1455,7 +1495,7 @@ describe("in game (fake client)", function()
       w:slashCmd("supplychain", "options")
       assert.equal("dialog:SupplyChain", w.opened[#w.opened])
       w:slashCmd("cc", "options")                              -- the same toggle: closes it
-      assert.is_nil(w.libs["AceConfigDialog-3.0"].OpenFrames.SupplyChain)
+      assert.is_false(w.env.SupplyChainOptionsFrame:IsShown())
     end)
 
     it("shows the changelog once per version, newest entry only", function()

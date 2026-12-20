@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.9.6",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Options",
+        lines = {
+          "The Options window is a standard game window: close it with the **X** in its top-right corner (or Esc), like every other window. The Close button at the bottom is gone.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.5",
     date = "2026-12-20",
     sections = {
