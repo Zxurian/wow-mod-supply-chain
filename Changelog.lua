@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.8.2",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Welcome window",
+        lines = {
+          "The Welcome window stays on top of the Supply Chain window that opens with a profession.",
+        },
+      },
+    },
+  },
+  {
     version = "0.8.1",
     date = "2026-12-19",
     sections = {
