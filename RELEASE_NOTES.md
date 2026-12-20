@@ -1,3 +1,4 @@
-## [0.10.2] - 2026-12-20
+## [0.10.3] - 2026-12-20
 ### Supply Chain window
-- Opening or closing a profession no longer opens or closes the Supply Chain window. Open it with the new **Supply Chain** button under the profession window (beside **Shopping List**), the minimap button or `/sc chain`; it still sits beside an open profession window.
+- The **Supply Chain** button under the profession window is now a tab at the profession window's bottom right, like its own tabs, with Supply Chain's icon. It opens and closes the Supply Chain window on the Chain tab.
+- The **Shopping List** button under the profession window is gone: use the window's Shopping List tab or `/sc list`.

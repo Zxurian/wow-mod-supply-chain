@@ -423,6 +423,7 @@ function M.new(data)
   env.PanelTemplates_SetNumTabs = function(frame, n) frame.numTabs = n end
   env.PanelTemplates_SetTab = function(frame, id) frame.selectedTab = id end
   env.PanelTemplates_TabResize = noop
+  env.PanelTemplates_DeselectTab = noop
   env.PanelTemplates_UpdateTabs = noop
   for _, f in ipairs({ "GameFontNormal", "GameFontNormalLarge", "GameFontHighlight", "GameFontHighlightSmall",
                        "GameFontNormalSmall", "GameFontDisable", "GameFontDisableSmall", "GameFontHighlightLarge",
