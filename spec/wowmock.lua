@@ -80,7 +80,8 @@ function Obj:GetPoint(i) return unpack(self.__points[i or 1] or {}) end
 function Obj:GetNumPoints() return #self.__points end
 function Obj:GetCenter() return 100, 100 end
 function Obj:GetRight() return self.__right end
-function Obj:GetLeft() return 0 end
+function Obj:GetLeft() return self.__left or 0 end
+function Obj:GetTop() return self.__top end
 function Obj:GetEffectiveScale() return 1 end
 function Obj:GetScale() return 1 end
 function Obj:GetName() return self.__name end
@@ -296,7 +297,35 @@ local function makeLibs(world)
       world.blizOptions[name] = title
       return newObj(world, "Frame", nil, nil), title
     end,
-    Open = function(_, name) world.opened[#world.opened + 1] = "dialog:" .. name end,
+    -- The standalone options window: OpenFrames[name] = { frame, status } while open.
+    OpenFrames = {}, statuses = {},
+    GetStatusTable = function(self, name)
+      self.statuses[name] = self.statuses[name] or {}
+      return self.statuses[name]
+    end,
+    SetDefaultSize = function(self, name, width, height)
+      local st = self:GetStatusTable(name); st.width, st.height = width, height
+    end,
+    -- Like AceConfigDialog, every Open (also the redraw after each change) re-applies
+    -- the status table: top/left if set, else the centre of the screen.
+    Open = function(self, name)
+      world.opened[#world.opened + 1] = "dialog:" .. name
+      local st = self:GetStatusTable(name)
+      local f = self.OpenFrames[name] or { frame = newObj(world, "Frame", nil, nil), status = st }
+      self.OpenFrames[name] = f
+      f.frame:SetSize(st.width or 700, st.height or 500)
+      f.frame:ClearAllPoints()
+      if st.top and st.left then
+        f.frame:SetPoint("TOP", world.env.UIParent, "BOTTOM", 0, st.top)
+        f.frame:SetPoint("LEFT", world.env.UIParent, "LEFT", st.left, 0)
+      else
+        f.frame:SetPoint("CENTER")
+      end
+    end,
+    Close = function(self, name)
+      local f = self.OpenFrames[name]
+      if f then f.frame:Hide(); self.OpenFrames[name] = nil; return true end
+    end,
   }
   return libs
 end
@@ -316,6 +345,7 @@ function M.new(data)
                            shift = false, atlases = data.atlases or {}, trade = nil, merchant = nil,
                            mail = { send = {}, inbox = {} }, requested = {} }, World)
   local libs = makeLibs(w)
+  w.libs = libs
   local env = setmetatable({}, { __index = _G })
   w.env = env
   env._G = env

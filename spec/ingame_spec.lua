@@ -68,7 +68,7 @@ describe("in game (fake client)", function()
       b:Click("LeftButton"); w:runTimers()
       assert.is_false(w.env.SupplyChainFrame:IsShown())
       b:Click("RightButton"); w:runTimers()
-      assert.truthy(w.opened[#w.opened]:find("^settings:"))
+      assert.equal("dialog:SupplyChain", w.opened[#w.opened])
     end)
   end)
 
@@ -89,7 +89,35 @@ describe("in game (fake client)", function()
       local before = #w.opened
       gear:Click(); w:runTimers()
       assert.equal(before + 1, #w.opened)
-      assert.truthy(w.opened[#w.opened]:find("^settings:"))
+      assert.equal("dialog:SupplyChain", w.opened[#w.opened])
+      gear:Click(); w:runTimers()                               -- clicked again: closes it
+      assert.is_nil(w.libs["AceConfigDialog-3.0"].OpenFrames.SupplyChain)
+    end)
+
+    it("opens Options beside the window, not over it, and keeps it there until it is moved", function()
+      local w = newWorld():login()
+      w.env.SupplyChainMinimapButton:Click("LeftButton"); w:runTimers()
+      local main, dialog = w.env.SupplyChainFrame, w.libs["AceConfigDialog-3.0"]
+      main.__left, main.__right, main.__top = 300, 1000, 700
+      w.env.UIParent:SetSize(2000, 1200)
+      local gear = w.env.SupplyChainFrameOptionsButton
+      gear:Click(); w:runTimers()
+      local st = dialog:GetStatusTable("SupplyChain")
+      assert.equal(700, st.top); assert.equal(1004, st.left)             -- to the right, tops level
+      dialog:Open("SupplyChain")                                            -- the redraw after a change
+      assert.equal(700, select(5, dialog.OpenFrames.SupplyChain.frame:GetPoint(1)))
+      gear:Click(); w:runTimers()
+
+      -- no room on the right: to the left
+      main.__left, main.__right = 1400, 1900
+      gear:Click(); w:runTimers()
+      assert.equal(1400 - 4 - st.width, st.left)
+      gear:Click(); w:runTimers()
+
+      -- dragged somewhere else: it opens there from then on
+      st.top, st.left = 500, 20
+      gear:Click(); w:runTimers()
+      assert.equal(500, st.top); assert.equal(20, st.left)
     end)
   end)
 
@@ -1373,20 +1401,20 @@ describe("in game (fake client)", function()
   end)
 
   describe("options and changelog", function()
-    it("/sc options opens the game's settings", function()
+    it("/sc options opens the Options window; the game's Settings keeps them too", function()
       local w = newWorld():login()
       w:slashCmd("sc", "options")
-      assert.truthy(w.opened[#w.opened]:find("^settings:"))
+      assert.equal("dialog:SupplyChain", w.opened[#w.opened])
       assert.is_table(w.options.SupplyChain())
+      assert.equal("Supply Chain", w.blizOptions.SupplyChain)
     end)
 
     it("/supplychain and the old /cc open the same things as /sc", function()
       local w = newWorld():login()
       w:slashCmd("supplychain", "options")
-      assert.truthy(w.opened[#w.opened]:find("^settings:"))
-      local n = #w.opened
-      w:slashCmd("cc", "options")
-      assert.equal(n + 1, #w.opened)
+      assert.equal("dialog:SupplyChain", w.opened[#w.opened])
+      w:slashCmd("cc", "options")                              -- the same toggle: closes it
+      assert.is_nil(w.libs["AceConfigDialog-3.0"].OpenFrames.SupplyChain)
     end)
 
     it("shows the changelog once per version, newest entry only", function()
