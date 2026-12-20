@@ -119,6 +119,26 @@ function Window:create()
     App.profile.window = { attached = false, point = point, relPoint = relPoint, x = x, y = y }
   end)
 
+  -- A gear beside the close button: opens Options.
+  local gear = CreateFrame("Button", "SupplyChainFrameOptionsButton", f)
+  gear:SetSize(16, 16)
+  if f.CloseButton then
+    gear:SetPoint("RIGHT", f.CloseButton, "LEFT", -2, 0)
+  else
+    gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -28, -4)
+  end
+  gear:SetFrameLevel(f:GetFrameLevel() + 10)
+  gear:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+  gear:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+  gear:SetScript("OnClick", function() App.commands.options() end)
+  gear:SetScript("OnEnter", function(btn)
+    GameTooltip:SetOwner(btn, "ANCHOR_LEFT")
+    GameTooltip:SetText("Options")
+    GameTooltip:Show()
+  end)
+  gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  self.optionsButton = gear
+
   self.icon = f:CreateTexture(nil, "ARTWORK")
   self.icon:SetSize(28, 28)
   self.icon:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -28)

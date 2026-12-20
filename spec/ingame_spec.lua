@@ -72,6 +72,23 @@ describe("in game (fake client)", function()
     end)
   end)
 
+  describe("Supply Chain window", function()
+    it("has a gear beside the close button that opens Options", function()
+      local w = newWorld():login()
+      w.env.SupplyChainMinimapButton:Click("LeftButton"); w:runTimers()
+      local gear = w.env.SupplyChainFrameOptionsButton
+      assert.is_table(gear)
+      local point, rel, relPoint = gear:GetPoint(1)
+      assert.equal("RIGHT", point); assert.equal(w.env.SupplyChainFrame.CloseButton, rel); assert.equal("LEFT", relPoint)
+      gear:GetScript("OnEnter")(gear)
+      assert.truthy((w.tooltip or ""):find("Options", 1, true), tostring(w.tooltip))
+      local before = #w.opened
+      gear:Click(); w:runTimers()
+      assert.equal(before + 1, #w.opened)
+      assert.truthy(w.opened[#w.opened]:find("^settings:"))
+    end)
+  end)
+
   local function frameText(w) return text(w, "SupplyChainFrame") end
   local function frame(w) return w.env.SupplyChainFrame end
   local function addToTasks(w)
