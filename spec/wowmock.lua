@@ -82,8 +82,12 @@ function Obj:GetCenter() return 100, 100 end
 function Obj:GetRight() return self.__right end
 function Obj:GetLeft() return self.__left or 0 end
 function Obj:GetTop() return self.__top end
-function Obj:GetEffectiveScale() return 1 end
-function Obj:GetScale() return 1 end
+function Obj:SetScale(sc) self.__scale = sc end
+function Obj:GetScale() return self.__scale or 1 end
+function Obj:GetEffectiveScale()
+  local parent = self.__parent
+  return (self.__scale or 1) * (parent and parent.GetEffectiveScale and parent:GetEffectiveScale() or 1)
+end
 function Obj:GetName() return self.__name end
 function Obj:GetParent() return self.__parent end
 function Obj:SetParent(p) self.__parent = p end
