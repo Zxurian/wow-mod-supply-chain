@@ -54,7 +54,7 @@ for _, name in ipairs({
   "SetAllPoints", "EnableMouse", "EnableMouseWheel", "SetMovable", "SetClampedToScreen", "StartMoving",
   "StopMovingOrSizing", "SetToplevel", "Raise", "SetAlpha", "RegisterForClicks",
   "RegisterForDrag", "SetHighlightTexture", "SetPushedTexture", "SetDisabledTexture",
-  "SetJustifyH", "SetJustifyV", "SetTextColor", "SetWordWrap", "SetNonSpaceWrap", "SetMaxLines", "SetTexCoord",
+  "SetJustifyH", "SetJustifyV", "SetTextColor", "SetWordWrap", "SetNonSpaceWrap", "SetMaxLines",
   "SetColorTexture", "SetRotation", "SetDesaturated", "SetBlendMode", "SetDrawLayer",
   "SetAutoFocus", "SetNumeric", "SetMaxLetters", "SetCursorPosition", "ClearFocus", "SetFocus", "HighlightText",
   "SetTextInsets", "SetHitRectInsets", "SetNormalFontObject", "SetHighlightFontObject", "SetDisabledFontObject",
@@ -136,6 +136,8 @@ function Obj:SetNumber(n) self.__text = tostring(n) end
 function Obj:HasFocus() return false end
 
 function Obj:SetTexture(t) self.__texture = t end
+function Obj:SetTexCoord(...) self.__texCoord = { ... } end
+function Obj:GetTexCoord() return unpack(self.__texCoord or { 0, 1, 0, 1 }) end
 function Obj:GetTexture() return self.__texture end
 function Obj:SetAtlas(a) self.__atlas = a; return true end
 function Obj:GetAtlas() return self.__atlas end
@@ -216,6 +218,13 @@ local function applyTemplate(world, o, template)
       o.__fields.Inset = newObj(world, "Frame", nil, o)
       o.__fields.CloseButton = newObj(world, "Button", nil, o)
       o.__fields.CloseButton:SetSize(32, 32)
+      -- Current clients draw it with the RedButton-Exit atlas; older ones (legacyClose)
+      -- with the UI-Panel-MinimizeButton file.
+      if world.legacyClose then
+        o.__fields.CloseButton:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+      else
+        o.__fields.CloseButton:GetNormalTexture():SetAtlas("RedButton-Exit")
+      end
       o.__fields.CloseButton:SetScript("OnClick", function() o:Hide() end)
       -- The template's title-bar art and close button sit at fixed high levels.
       o.__fields.CloseButton:SetFrameLevel(510)
@@ -347,7 +356,7 @@ function M.new(data)
   local w = setmetatable({ objects = {}, events = {}, messages = {}, timers = {}, slash = {}, chat = {},
                            options = {}, blizOptions = {}, opened = {}, registry = {}, hooks = {},
                            now = 1000, items = data.items or {}, bags = data.bags or {}, bank = data.bank or {},
-                           shift = false, atlases = data.atlases or {}, trade = nil, merchant = nil,
+                           shift = false, atlases = data.atlases or {}, legacyClose = data.legacyClose, trade = nil, merchant = nil,
                            mail = { send = {}, inbox = {} }, requested = {} }, World)
   local libs = makeLibs(w)
   w.libs = libs
@@ -414,7 +423,22 @@ function M.new(data)
                        "NumberFontNormal" }) do
     env[f] = f
   end
-  env.C_Texture = { GetAtlasInfo = function(name) return w.atlases[name] and {} or nil end }
+  -- Atlases: the red buttons of current clients (RedButtons sheet, 128x64) plus data.atlases.
+  local sheet = function(l, r, t, b)
+    return { file = 5262907, width = r - l, height = b - t,
+             leftTexCoord = l / 128, rightTexCoord = r / 128, topTexCoord = t / 64, bottomTexCoord = b / 64 }
+  end
+  local atlases = w.legacyClose and {} or {
+    ["redbutton-exit"] = sheet(21, 39, 43, 62),
+    ["redbutton-minicondense"] = sheet(81, 99, 1, 20),
+    ["redbutton-minicondense-pressed"] = sheet(61, 79, 43, 62),
+    ["redbutton-highlight"] = sheet(61, 79, 1, 20),
+  }
+  env.C_Texture = { GetAtlasInfo = function(name)
+    local a = w.atlases[name]
+    if a then return type(a) == "table" and a or {} end
+    return atlases[name:lower()]
+  end }
   env.GetCursorPosition = function() return 0, 0 end
   env.PlaySound = noop
   env.SOUNDKIT = { IG_MAINMENU_OPTION_CHECKBOX_ON = 1, IG_MAINMENU_OPTION_CHECKBOX_OFF = 2,

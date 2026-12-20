@@ -120,16 +120,40 @@ function Window:create()
   end)
 
   -- A gear beside the close button: opens Options. Drawn as a pair to the close button:
-  -- its own red square with the game's yellow gear on it. No empty red square ships
-  -- (and the old hide button image is gone from current clients), so the square is the
-  -- close button's image with the rows holding its X covered by one clean row,
-  -- stretched: top band as is, that row stretched, bottom band as is.
-  -- Per state: { file, end of top band, clean row, start of bottom band } in its 32 rows.
-  local LOOKS = {
-    up = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Up", 11, 10, 21 },
-    down = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Down", 14, 13, 22 },
-  }
+  -- a red square like its own with the game's yellow gear on it. No empty red square
+  -- ships, so the square is a red button image whose glyph sits in its lower rows, with
+  -- those rows covered by one clean row stretched over them (top band as is, that row
+  -- stretched, bottom band as is). Which image matches depends on how the client draws
+  -- its close button: current clients use the RedButton-Exit atlas (the square fills the
+  -- button; RedButton-MiniCondense has its bar low down), older ones the 32-pixel
+  -- UI-Panel-MinimizeButton file (the square is its middle 18 pixels; its own X is low
+  -- enough to cover the same way).
+  -- A state: { file, left, right, top, bottom (tex coords), rows, end of top band,
+  -- clean row, start of bottom band }.
   local close = f.CloseButton
+  local function atlasLook(name, topEnd, row, bottomStart)
+    local a = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name)
+    if not (a and (a.file or a.filename)) then return nil end
+    return { a.file or a.filename, a.leftTexCoord, a.rightTexCoord, a.topTexCoord, a.bottomTexCoord,
+             19, topEnd, row, bottomStart }
+  end
+  local function chooseStyle()
+    local normal = close and close.GetNormalTexture and close:GetNormalTexture()
+    local atlas = normal and normal.GetAtlas and normal:GetAtlas()
+    if atlas and atlas:lower():find("^redbutton") then
+      local up = atlasLook("RedButton-MiniCondense", 10, 9, 14)
+      local down = atlasLook("RedButton-MiniCondense-pressed", 11, 10, 14)
+      -- the square fills the button: a small gap between the two
+      if up and down then return { up = up, down = down, icon = 11 / 18, offset = -2 / 18, highlight = "RedButton-Highlight" } end
+    end
+    -- the square is the middle of a wide transparent margin: overlap the two buttons so
+    -- the squares sit 2 pixels apart
+    return { up = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Up", 0, 1, 0, 1, 32, 11, 10, 21 },
+             down = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Down", 0, 1, 0, 1, 32, 14, 13, 22 },
+             icon = 14 / 32, offset = 11 / 32 }
+  end
+  local style = chooseStyle()
+
   local gear = CreateFrame("Button", "SupplyChainFrameOptionsButton", f)
   -- Above the template's title-bar art, which sits at a fixed high level and would
   -- hide the gear (while still letting the mouse through): one above the close button.
@@ -139,36 +163,35 @@ function Window:create()
   for _, part in ipairs({ "top", "mid", "bottom" }) do gear.bg[part] = gear:CreateTexture(nil, "BACKGROUND") end
   gear.icon = gear:CreateTexture(nil, "ARTWORK")
   gear.icon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
-  local px, pressed = 1, false
+  local size, pressed = 32, false
   local function look()
-    local file, topEnd, row, bottomStart = unpack(LOOKS[pressed and "down" or "up"])
+    local file, l, r, t, b, rows, topEnd, row, bottomStart = unpack(pressed and style.down or style.up)
+    local unit = size / rows
+    local function v(n) return t + (b - t) * n / rows end
     local top, mid, bottom = gear.bg.top, gear.bg.mid, gear.bg.bottom
-    for _, t in ipairs({ top, mid, bottom }) do t:SetTexture(file); t:ClearAllPoints() end
-    top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(topEnd * px)
-    top:SetTexCoord(0, 1, 0, topEnd / 32)
-    bottom:SetPoint("BOTTOMLEFT"); bottom:SetPoint("BOTTOMRIGHT"); bottom:SetHeight((32 - bottomStart) * px)
-    bottom:SetTexCoord(0, 1, bottomStart / 32, 1)
+    for _, tex in ipairs({ top, mid, bottom }) do tex:SetTexture(file); tex:ClearAllPoints() end
+    top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(topEnd * unit)
+    top:SetTexCoord(l, r, t, v(topEnd))
+    bottom:SetPoint("BOTTOMLEFT"); bottom:SetPoint("BOTTOMRIGHT"); bottom:SetHeight((rows - bottomStart) * unit)
+    bottom:SetTexCoord(l, r, v(bottomStart), b)
     mid:SetPoint("TOPLEFT", top, "BOTTOMLEFT"); mid:SetPoint("BOTTOMRIGHT", bottom, "TOPRIGHT")
-    mid:SetTexCoord(0, 1, (row + 0.5) / 32, (row + 0.5) / 32)   -- the middle of the clean row only
-    gear.icon:SetSize(14 * px, 14 * px)
+    mid:SetTexCoord(l, r, v(row + 0.5), v(row + 0.5))   -- the middle of the clean row only
+    gear.icon:SetSize(size * style.icon, size * style.icon)
     gear.icon:ClearAllPoints()
-    gear.icon:SetPoint("CENTER", gear, "CENTER", pressed and px or 0, pressed and -px or 0)
+    gear.icon:SetPoint("CENTER", gear, "CENTER", pressed and unit or 0, pressed and -unit or 0)
   end
   -- The close button's size on screen (the game may resize or scale it after we are
   -- made): kept in step whenever the window shows or the close button changes size.
   local function fit()
-    local size = 32
+    size = 32
     if close then
       local h = close:GetHeight()
       if h and h > 0 then size = h * close:GetEffectiveScale() / f:GetEffectiveScale() end
     end
-    px = size / 32
     gear:SetSize(size, size)
     gear:ClearAllPoints()
     if close then
-      -- both images have transparent margins (the red square is the middle 18 of 32):
-      -- overlap them so the two squares sit 2 pixels apart
-      gear:SetPoint("RIGHT", close, "LEFT", 11 * px, 0)
+      gear:SetPoint("RIGHT", close, "LEFT", size * style.offset, 0)
     else
       gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, 0)
     end
@@ -179,7 +202,11 @@ function Window:create()
   if close then close:HookScript("OnSizeChanged", fit) end
   gear:SetScript("OnMouseDown", function() pressed = true; look() end)
   gear:SetScript("OnMouseUp", function() pressed = false; look() end)
-  gear:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight", "ADD")
+  if style.highlight and gear.SetHighlightAtlas then
+    gear:SetHighlightAtlas(style.highlight, "ADD")
+  else
+    gear:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight", "ADD")
+  end
   gear:SetScript("OnClick", function() App.commands.options() end)
   gear:SetScript("OnEnter", function(btn)
     GameTooltip:SetOwner(btn, "ANCHOR_LEFT")
