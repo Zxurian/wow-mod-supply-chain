@@ -1,3 +1,3 @@
-## [0.9.1] - 2026-12-20
+## [0.9.2] - 2026-12-20
 ### Supply Chain window
-- The Options gear matches the close button: a yellow gear on the same red square.
+- The Options gear's red square shows: it is now made from the close button's own image.

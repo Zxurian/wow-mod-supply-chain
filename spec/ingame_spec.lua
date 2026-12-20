@@ -80,16 +80,16 @@ describe("in game (fake client)", function()
       assert.is_table(gear)
       local point, rel, relPoint = gear:GetPoint(1)
       assert.equal("RIGHT", point); assert.equal(w.env.SupplyChainFrame.CloseButton, rel); assert.equal("LEFT", relPoint)
-      -- the close button's red square (two mirrored top halves of the hide button, which has
-      -- no glyph there) with the game's yellow gear on it, so the two look like a pair
-      assert.equal("Interface\\Buttons\\UI-Panel-HideButton-Up", gear.bgTop:GetTexture())
-      assert.equal("Interface\\Buttons\\UI-Panel-HideButton-Up", gear.bgBottom:GetTexture())
+      -- the close button's own red square (its image, with the rows that hold the X
+      -- replaced by a clean row stretched over them) with the game's yellow gear on it
+      local UP, DOWN = "Interface\\Buttons\\UI-Panel-MinimizeButton-Up", "Interface\\Buttons\\UI-Panel-MinimizeButton-Down"
+      for _, part in ipairs({ "top", "mid", "bottom" }) do assert.equal(UP, gear.bg[part]:GetTexture()) end
       assert.equal("Interface\\Buttons\\UI-OptionsButton", gear.icon:GetTexture())
       assert.equal(w.env.SupplyChainFrame.CloseButton:GetWidth(), gear:GetWidth())
       gear:GetScript("OnMouseDown")(gear)
-      assert.equal("Interface\\Buttons\\UI-Panel-HideButton-Down", gear.bgTop:GetTexture())
+      for _, part in ipairs({ "top", "mid", "bottom" }) do assert.equal(DOWN, gear.bg[part]:GetTexture()) end
       gear:GetScript("OnMouseUp")(gear)
-      assert.equal("Interface\\Buttons\\UI-Panel-HideButton-Up", gear.bgTop:GetTexture())
+      assert.equal(UP, gear.bg.mid:GetTexture())
       -- above the template's title-bar art (which sits as high as the close button), or it can't be seen
       assert.is_true(gear:GetFrameLevel() > w.env.SupplyChainFrame.CloseButton:GetFrameLevel())
       gear:GetScript("OnEnter")(gear)

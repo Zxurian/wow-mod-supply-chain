@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.9.2",
+    date = "2026-12-20",
+    sections = {
+      {
+        title = "Supply Chain window",
+        lines = {
+          "The Options gear's red square shows: it is now made from the close button's own image.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.1",
     date = "2026-12-20",
     sections = {
