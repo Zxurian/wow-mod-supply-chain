@@ -101,12 +101,12 @@ function OptionsTable.build(global, profile, api)
         args = guildies,
       },
       priceSource = {
-        type = "select", order = 3, name = "Price source", values = sourceValues,
+        type = "select", order = 3, name = "Price source", values = sourceValues, width = "double",
         get = function() return profile.priceSource end,
         set = function(_, v) profile.priceSource = v; changed() end,
       },
       tsmPrice = {
-        type = "select", order = 3.5, name = "TSM price",
+        type = "select", order = 3.5, name = "TSM price", width = "double",
         desc = "Which TSM value prices an item when there's no direct AH scan from the last 15 minutes.",
         values = tsmValues,
         hidden = function() return ns.PriceSources.resolve(profile.priceSource, api.env) ~= "TSM" end,

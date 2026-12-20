@@ -59,6 +59,12 @@ describe("OptionsTable.build", function()
     assert.is_true(build({}).args.tsmPrice.hidden())
   end)
 
+  it("price dropdowns are double width so their longest choices fit", function()
+    local a = build().args
+    assert.equal("double", a.priceSource.width)
+    assert.equal("double", a.tsmPrice.width)
+  end)
+
   it("price guard is a 0-100 range", function()
     local o = build().args.priceGuardPct
     assert.equal("range", o.type); assert.equal(0, o.min); assert.equal(100, o.max); assert.equal(1, o.step)
