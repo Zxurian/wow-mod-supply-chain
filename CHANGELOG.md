@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.8.3] - 2026-12-20
+### Welcome window
+- The Welcome window only asks you to open each of your professions; the how-to steps are gone.
+
 ## [0.8.2] - 2026-12-20
 ### Welcome window
 - The Welcome window stays on top of the Supply Chain window that opens with a profession.

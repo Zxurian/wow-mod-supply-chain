@@ -1,11 +1,11 @@
--- First-run Welcome window: how to start, and a checklist of this character's crafting
--- professions, ticked as each is opened. Shown at login while one is still unopened,
+-- First-run Welcome window: a checklist of this character's crafting professions,
+-- ticked as each is opened, so Supply Chain learns their recipes. Shown at login while one is still unopened,
 -- and any time by /sc welcome or the Options button.
 local _, ns = ...
 local App = ns.App
 local Kit = ns.Kit
 
-local WIDTH, HEIGHT = 420, 330
+local WIDTH, HEIGHT = 420, 270
 local CONTENT_WIDTH = WIDTH - 50
 
 local WelcomeWindow = {}
@@ -18,12 +18,11 @@ end
 function WelcomeWindow:render()
   local c, char = self.canvas, App.global.chars[App.charKey]
   c:Reset()
-  line(c, "Supply Chain works out the cheapest way to craft anything, then walks you through doing it.")
   local list = ns.Welcome.checklist(App.global, App.charKey)
   if #list == 0 then
     line(c, "This character has no crafting profession. Log in on your crafters and open their professions.")
   else
-    line(c, "1. Open each of your professions once, so Supply Chain can learn its recipes:")
+    line(c, "Open each of your professions once, so Supply Chain can learn its recipes:")
     local allOpened = true
     for _, e in ipairs(list) do
       local check = c:Check(24, c.y, e.opened)
@@ -38,8 +37,6 @@ function WelcomeWindow:render()
       line(c, "All set: every profession on this character is recorded.")
     end
   end
-  line(c, "2. Pick a recipe in a profession window: the Chain tab shows the cheapest way to make it.")
-  line(c, "3. Click Add Work Order, then follow the Task List (/sc). At the Auction House, Get Latest Prices gets exact prices.")
   c.y = c.y + 6
   c:Button(8, c.y, 100, 24, "Close", function() self.frame:Hide() end)
   c:Button(116, c.y, 140, 24, "Don't show again", function()
