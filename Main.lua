@@ -56,7 +56,23 @@ function App:OnEnable()
   self:RegisterChatCommand("sc", "OnSlash")
   self:RegisterChatCommand("supplychain", "OnSlash")
   self:RegisterChatCommand("cc", "OnSlash")  -- the name before 0.6.0
+  self.commands.wipeall = function()
+    self:Say("|cffff4040This deletes ALL Supply Chain saved data|r (every character, plan, price and "
+             .. "setting) and reloads the UI. Type |cffffd100/sc wipeall confirm|r to do it.")
+  end
+  self.commands["wipeall confirm"] = function() self:WipeAllData() end
   for _, fn in ipairs(self.enablers) do fn(self) end
+end
+
+-- Debug: "/sc wipeall confirm" empties the saved variables in place and reloads, so the
+-- addon starts as on a fresh install. Emptying in place (rather than replacing the
+-- tables) leaves AceDB nothing to write back at logout; the reload drops every table
+-- the running addon still holds.
+function App:WipeAllData()
+  wipe(SupplyChainDB)
+  CheapestCraftingDB = nil
+  self:Say("Deleted all saved data. Reloading…")
+  ReloadUI()
 end
 
 function App:OnSlash(input)
@@ -67,7 +83,8 @@ function App:OnSlash(input)
     fn()
   else
     self:Say("/sc — task list; /sc list — shopping list; /sc chain; /sc options; /sc changelog; "
-             .. "/sc clearah — (debug) clear all saved Auction House data")
+             .. "/sc clearah — (debug) clear all saved Auction House data; "
+             .. "/sc wipeall — (debug) delete all saved data")
   end
 end
 

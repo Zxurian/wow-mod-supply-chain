@@ -1513,6 +1513,32 @@ describe("in game (fake client)", function()
       assert.is_false(has(text(w2, "SupplyChainChangelog"), w2.ns.Changelog[2].version))
     end)
   end)
+  describe("/sc wipeall", function()
+    it("only warns until confirmed", function()
+      local w = chainWorld()
+      w:slashCmd("sc", "wipeall")
+      assert.is_nil(w.reloads)
+      assert.is_true(next(w.env.SupplyChainDB.global.recipes) ~= nil)
+      assert.is_true(has(w.chat[#w.chat], "/sc wipeall confirm"), w.chat[#w.chat])
+    end)
+
+    it("confirmed, empties all saved data and reloads into a fresh install", function()
+      local w = chainWorld()
+      w.env.CheapestCraftingDB = { global = {} }
+      local sv = w.env.SupplyChainDB
+      w:slashCmd("sc", "wipeall confirm")
+      assert.equal(1, w.reloads)
+      assert.equal(sv, w.env.SupplyChainDB)          -- emptied in place
+      assert.is_nil(next(sv))
+      assert.is_nil(w.env.CheapestCraftingDB)
+      assert.is_true(has(w.chat[#w.chat], "Deleted all saved data"))
+      local w2 = newWorld()
+      w2.env.SupplyChainDB = sv
+      w2:login()
+      assert.is_true(w2.env.SupplyChainWelcome:IsShown())
+    end)
+  end)
+
   describe("welcome window", function()
     local function checks(w)
       return Mock.findAll(w.env.SupplyChainWelcome, function(o) return o.__kind == "CheckButton" end)

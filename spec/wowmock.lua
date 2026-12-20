@@ -377,6 +377,7 @@ function M.new(data)
   -- Lua helpers WoW adds
   env.strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
   env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+  env.ReloadUI = function() w.reloads = (w.reloads or 0) + 1 end
   env.tinsert, env.tremove, env.format = table.insert, table.remove, string.format
   env.print = function(...)
     local parts = {}
