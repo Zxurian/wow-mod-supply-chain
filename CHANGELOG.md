@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.11.3] - 2026-12-21
+### Task alert
+- The glow around the alert icon is bigger and brighter.
+
 ## [0.11.2] - 2026-12-21
 ### Task alert
 - The alert icon is twice the size: just the Supply Chain icon in a circle, without the gold border, with a soft glow around it that pulses.

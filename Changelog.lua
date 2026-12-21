@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.11.3",
+    date = "2026-12-21",
+    sections = {
+      {
+        title = "Task alert",
+        lines = {
+          "The glow around the alert icon is bigger and brighter.",
+        },
+      },
+    },
+  },
+  {
     version = "0.11.2",
     date = "2026-12-21",
     sections = {

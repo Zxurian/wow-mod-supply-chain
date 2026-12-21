@@ -28,14 +28,19 @@ local function create()
   button:SetPoint("TOPRIGHT", Minimap, "BOTTOMLEFT", 0, 0)
   button:RegisterForClicks("LeftButtonUp")
 
-  -- A glow behind the circle; only its rim shows past the icon, as a halo.
-  local glow = button:CreateTexture(nil, "BACKGROUND")
-  glow:SetSize(SIZE * 1.75, SIZE * 1.75)
-  glow:SetPoint("CENTER")
-  glow:SetTexture(GLOW)
-  glow:SetBlendMode("ADD")
-  glow:SetVertexColor(1, 0.8, 0.3, 1)
-  button.glow = glow
+  -- A glow behind the circle; only its rim shows past the icon, as a halo. Two layers
+  -- added together make it brighter than one.
+  local function glowLayer(sub)
+    local t = button:CreateTexture(nil, "BACKGROUND", nil, sub)
+    t:SetSize(SIZE * 2.2, SIZE * 2.2)
+    t:SetPoint("CENTER")
+    t:SetTexture(GLOW)
+    t:SetBlendMode("ADD")
+    t:SetVertexColor(1, 0.85, 0.35, 1)
+    return t
+  end
+  local glow1, glow2 = glowLayer(0), glowLayer(1)
+  button.glow = glow1
 
   -- The icon, cropped to a circle; no border.
   local icon = button:CreateTexture(nil, "ARTWORK")
@@ -55,21 +60,23 @@ local function create()
   hl:SetBlendMode("ADD")
   hl:SetAlpha(0.2)
 
-  -- The pulse: the glow swells and fades, round and round; the icon stays put.
+  -- The pulse: the glow swells and dims, round and round; the icon stays put.
   local pulse = button:CreateAnimationGroup()
   pulse:SetLooping("BOUNCE")
-  local fade = pulse:CreateAnimation("Alpha")
-  fade:SetTarget(glow)
-  fade:SetFromAlpha(1)
-  fade:SetToAlpha(0.2)
-  fade:SetDuration(0.8)
-  fade:SetSmoothing("IN_OUT")
-  local swell = pulse:CreateAnimation("Scale")
-  swell:SetTarget(glow)
-  swell:SetScaleFrom(1, 1)
-  swell:SetScaleTo(0.85, 0.85)
-  swell:SetDuration(0.8)
-  swell:SetSmoothing("IN_OUT")
+  for _, glow in ipairs({ glow1, glow2 }) do
+    local fade = pulse:CreateAnimation("Alpha")
+    fade:SetTarget(glow)
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.45)
+    fade:SetDuration(0.8)
+    fade:SetSmoothing("IN_OUT")
+    local swell = pulse:CreateAnimation("Scale")
+    swell:SetTarget(glow)
+    swell:SetScaleFrom(1, 1)
+    swell:SetScaleTo(0.8, 0.8)
+    swell:SetDuration(0.8)
+    swell:SetSmoothing("IN_OUT")
+  end
   button.pulse = pulse
 
   button:SetScript("OnClick", function()
