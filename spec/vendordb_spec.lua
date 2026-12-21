@@ -16,6 +16,15 @@ describe("VendorDB", function()
     assert.equal(20, v[159].A.price); assert.equal(30, v[159].B.price)
   end)
 
+  it("record says whether anything changed", function()
+    local v = {}
+    assert.is_true(ns.VendorDB.record(v, 5, rec("A", 25, 5)))
+    assert.is_false(ns.VendorDB.record(v, 5, rec("A", 25, 5)))
+    assert.is_true(ns.VendorDB.record(v, 5, rec("A", 30, 5)))
+    assert.is_true(ns.VendorDB.record(v, 5, rec("A", 30, 1)))
+    assert.is_true(ns.VendorDB.record(v, 5, rec("B", 30, 1)))
+  end)
+
   it("flatten honours faction", function()
     local v = {}
     ns.VendorDB.record(v, 1, rec("H", 10, 1, "Horde"))

@@ -19,6 +19,15 @@ describe("Scrape", function()
     assert.same({}, Scrape.itemsFor(g, "Nobody-R", 12))
   end)
 
+  it("also lists the items another character's work order has this character buy", function()
+    local plan = ns.Plans.add(g.store, 3840, 1, {}, {}, "Main-R", 0)
+    plan.steps = { { kind = "buy", itemID = 2589, quantity = 4, char = "Alt-R" },
+                   { kind = "buy", itemID = 2320, quantity = 1, char = "Main-R" },
+                   { kind = "craft", itemID = 2996, quantity = 1, char = "Alt-R" } }
+    assert.same({ 2589 }, Scrape.itemsFor(g, "Alt-R", 12))
+    assert.same({}, Scrape.itemsFor(g, "Nobody-R", 12))
+  end)
+
   it("records sorted listings with a time", function()
     local scrapes = {}
     Scrape.record(scrapes, 2589, { { unitPrice = 30, quantity = 2 }, { unitPrice = 10, quantity = 5, auctionID = 9 },

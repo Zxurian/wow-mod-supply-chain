@@ -1,10 +1,11 @@
 ## Interface: 16001
 ## Title: Supply Chain
-## Version: 0.7.2
+## Version: 0.11.5
 ## Author: zxurian
 ## Notes: Finds the cheapest way to craft anything and walks you through it.
 ## SavedVariables: SupplyChainDB, CheapestCraftingDB
-## Category: Crafting
+## Category: Professions
+## IconTexture: Interface\Icons\Creatureportrait_blackrock_chainsofwoe
 ## X-Curse-Project-ID: 1870140
 ## OptionalDeps: TradeSkillMaster, Auctionator, Auc-Advanced
 
@@ -26,6 +27,7 @@ Core\Money.lua
 Core\DB.lua
 Core\VendorDB.lua
 Core\Capture.lua
+Core\Welcome.lua
 Core\Obs.lua
 Core\PriceSources.lua
 Core\Session.lua
@@ -45,5 +47,7 @@ UI\CraftChain.lua
 UI\ShoppingList.lua
 UI\TaskList.lua
 UI\Minimap.lua
+UI\Alert.lua
 UI\Options.lua
 UI\Changelog.lua
+UI\Welcome.lua

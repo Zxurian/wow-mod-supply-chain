@@ -49,15 +49,37 @@ function Obs.onSpell(obs, recipes, char, spellID)
   return false
 end
 
--- counts: bags only (char.counts); bank: char.bank (as last seen at the bank).
+-- counts: bags only (char.counts); bank: char.bank (as last seen at the bank);
+-- mailbox: Auction House purchases not yet taken from the mail (char.mailbox).
 function Obs.forTasks(global)
   local o = global.obs or Obs.new()
-  local counts, bank = {}, {}
+  local counts, bank, mailbox = {}, {}, {}
   for charKey, c in pairs(global.chars or {}) do
     counts[charKey] = c.counts or {}
     bank[charKey] = c.bank or {}
+    mailbox[charKey] = c.mailbox or {}
   end
-  return { counts = counts, bank = bank, sent = o.sent, received = o.received, crafted = o.crafted }
+  return { counts = counts, bank = bank, mailbox = mailbox, sent = o.sent, received = o.received,
+           crafted = o.crafted }
+end
+
+-- Auction House purchases go to the mailbox, not the bags. A character's purchases
+-- still in the mail: mailbox = { [itemID] = n }.
+function Obs.addBought(mailbox, itemID, n)
+  if itemID == nil or (n or 0) <= 0 then return mailbox end
+  mailbox[itemID] = (mailbox[itemID] or 0) + n
+  return mailbox
+end
+
+-- At the mailbox: inbox = { [itemID] = n } attached to mails not from your characters.
+-- What was taken (by any addon or by hand) or is gone is no longer waiting: each record
+-- is capped at what the inbox holds.
+function Obs.capBought(mailbox, inbox)
+  for itemID, n in pairs(mailbox) do
+    n = math.min(n, inbox[itemID] or 0)
+    mailbox[itemID] = n > 0 and n or nil
+  end
+  return mailbox
 end
 
 local function take(t, n, ...)

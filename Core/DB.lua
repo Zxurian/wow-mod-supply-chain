@@ -4,7 +4,10 @@
 --   { schema = 1, lastSeenVersion,
 --     recipes, known, items,                     -- RecipeDB shapes
 --     chars = { [charKey] = { professions = { [name] = { skill } }, faction, counts = { [itemID] = n } (bags),
---                          bank = { [itemID] = n }, countsAt } },
+--                          bank = { [itemID] = n }, countsAt,
+--                          mailbox = { [itemID] = n } (Auction House purchases not yet taken from the mail),
+--                          opened = { [prof] = true } (profession windows opened, for the Welcome checklist),
+--                          welcomeDone = true (every profession opened: Welcome window done) } },
 --     vendors = { [itemID] = { [vendorName] = vendorRecord } },
 --     scrapes, store = Plans.newStore(), obs = Obs.new(), overrides, latched = { [stepID] = true } (met once),
 --     stocked = { [stepID] = true } (craft whose bags once held all it needs),
@@ -18,7 +21,7 @@ ns.DB = DB
 DB.SCHEMA = 1
 
 DB.PROFILE_DEFAULTS = {
-  priceSource = "auto", priceGuardPct = 5, confirmNeedsClick = false, showChangelog = true,
+  priceSource = "auto", tsmPrice = "dbmarket", priceGuardPct = 5, confirmNeedsClick = false, showChangelog = true,
   minimap = { angle = 225, hide = false },
   -- attached: beside the profession window; otherwise { point, relPoint, x, y } on UIParent.
   window = { attached = true },
@@ -83,6 +86,12 @@ function DB.ensure(global)
   if global.store == nil then global.store = ns.Plans.newStore() end
   ns.Plans.migrate(global.store)
   if global.obs == nil then global.obs = ns.Obs.new() end
+  -- An earlier build saved mailbox records as { n, at }: keep just the count.
+  for _, c in pairs(global.chars) do
+    for itemID, e in pairs(c.mailbox or {}) do
+      if type(e) == "table" then c.mailbox[itemID] = (tonumber(e.n) or 0) > 0 and e.n or nil end
+    end
+  end
   global.schema = DB.SCHEMA
   return global
 end
@@ -173,6 +182,9 @@ function DB.renameChar(global, from, to)
     if plan.owner == from then plan.owner = to end
     for path, who in pairs(plan.crafterChoices or {}) do
       if who == from then plan.crafterChoices[path] = to end
+    end
+    for itemID, who in pairs(plan.buyers or {}) do
+      if who == from then plan.buyers[itemID] = to end
     end
     for _, step in ipairs(plan.steps or {}) do
       for _, field in ipairs({ "char", "from", "to" }) do

@@ -129,3 +129,24 @@ function PriceService:buyCost(itemID, qty)
   if a ~= nil then return a, "ah" end
   return nil, nil
 end
+
+-- Where the price of buying qty comes from, for a tooltip:
+-- { where = buyCost's, via = "vendor"|"scrape"|"adapter"|nil, vendor, zone, ageSeconds, exact }.
+function PriceService:buySource(itemID, qty)
+  local _, where = self:buyCost(itemID, qty)
+  local out = { where = where, exact = self:exactAH(itemID, qty) }
+  if where == "vendor" then
+    local rec = self.vendor[itemID]
+    out.via, out.vendor, out.zone = "vendor", rec.vendor, rec.zone
+    out.ageSeconds = rec.seenAt and (self.now() - rec.seenAt) or nil
+  elseif where == "ah" then
+    if self.adapter and not self:freshScrape(itemID) and self.adapter(itemID) ~= nil then
+      out.via = "adapter"
+    else
+      out.via = "scrape"
+      local at = self.scrapes[itemID].scannedAt
+      out.ageSeconds = at and (self.now() - at) or nil
+    end
+  end
+  return out
+end

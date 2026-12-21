@@ -8,14 +8,23 @@ local Scrape = {}
 ns.Scrape = Scrape
 
 -- Every item of charKey's plans (products, crafted reagents and raw materials),
--- sorted by item ID: anything in them may be bought if that is cheaper.
+-- plus the items other characters' plans have charKey buy, sorted by item ID:
+-- anything in charKey's own plans may be bought if that is cheaper.
 function Scrape.itemsFor(global, charKey, maxDepth)
   local ids = {}
+  local set = {}
   for _, plan in pairs(global.store.plans) do
-    if plan.owner == charKey then ids[#ids + 1] = plan.recipeID end
+    if plan.owner == charKey then
+      ids[#ids + 1] = plan.recipeID
+    else
+      for _, step in ipairs(plan.steps or {}) do
+        if step.kind == "buy" and step.char == charKey then set[step.itemID] = true end
+      end
+    end
   end
+  for itemID in pairs(ns.RecipeDB.reachableItems(global, ids, maxDepth)) do set[itemID] = true end
   local out = {}
-  for itemID in pairs(ns.RecipeDB.reachableItems(global, ids, maxDepth)) do out[#out + 1] = itemID end
+  for itemID in pairs(set) do out[#out + 1] = itemID end
   table.sort(out)
   return out
 end

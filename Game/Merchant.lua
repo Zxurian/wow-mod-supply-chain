@@ -1,7 +1,7 @@
 -- Learns what merchants sell: lot price, lot size, vendor, zone, faction, limited stock.
 -- While a merchant is open, App.merchantItems maps the items they sell to their merchant
 -- index, so the Shopping List can offer "Buy" (App:BuyFromMerchant). Opening a merchant
--- who sells something the list still needs opens the Shopping List tab.
+-- who sells something the list still needs raises the task alert (UI/Alert.lua).
 local _, ns = ...
 local App = ns.App
 
@@ -10,6 +10,14 @@ LibStub("AceEvent-3.0"):Embed(Merchant)
 
 App.merchantItems = nil
 
+-- Whether any work order belongs to the character logged in.
+local function ownsPlan()
+  for _, plan in pairs(App.global.store.plans) do
+    if plan.owner == App.charKey then return true end
+  end
+  return false
+end
+
 local function capture()
   local vendor = UnitName("npc")
   if not vendor or not GetMerchantNumItems then return end
@@ -17,17 +25,23 @@ local function capture()
   local faction = UnitFactionGroup("npc") or "Neutral"
   local now = time()
   local vendors = App.global.vendors
-  local items = {}
+  local items, changed = {}, {}
   for i = 1, GetMerchantNumItems() do
     local info = C_MerchantFrame.GetItemInfo(i)
     local itemID = GetMerchantItemID(i)
     local rec = ns.Capture.merchantRecord(info, itemID, vendor, zone, faction, now)
     if rec then
-      ns.VendorDB.record(vendors, itemID, rec)
+      if ns.VendorDB.record(vendors, itemID, rec) then changed[#changed + 1] = itemID end
       items[itemID] = i
     end
   end
   App.merchantItems = items
+  if #changed > 0 and ownsPlan() then
+    local reachable = App:ReachableItems()
+    for _, itemID in ipairs(changed) do
+      if reachable[itemID] then App:Replan({ atVendor = true }); return end
+    end
+  end
   App:Refresh()
 end
 
@@ -129,13 +143,16 @@ App:OnEnableDo(function(app)
     app:Throttle("merchant", 0.5, function()
       if app.merchantKnown == nil then snapshotKnown() end
       capture()
-      if sellsNeeded() and app.ShowMain then app:ShowMain(ns.Window.TAB_SHOPPING) end
+      if sellsNeeded() and app.RaiseAlert then
+        app:RaiseAlert("merchant", "Vendor: sells items on your Shopping List")
+      end
     end)
   end)
   app:SafeRegister(Merchant, "MERCHANT_UPDATE", later)
   app:SafeRegister(Merchant, "MERCHANT_CLOSED", function()
     app.merchantItems, app.merchantKnown, app.merchantPrompt = nil, nil, nil
     app.merchantSkip = {}
+    if app.ClearAlert then app:ClearAlert("merchant") end
     app:Refresh()
   end)
 end)

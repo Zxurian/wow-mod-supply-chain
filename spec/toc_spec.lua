@@ -30,6 +30,10 @@ end
 describe("TOC", function()
   local toc = read("SupplyChain.toc")
 
+  it("shows Supply Chain's icon in the addon list", function()
+    assert.equal("Interface\\Icons\\Creatureportrait_blackrock_chainsofwoe", toc:match("## IconTexture:%s*([^\r\n]+)"))
+  end)
+
   it("interface is 16001", function()
     assert.equal("16001", toc:match("## Interface:%s*([^\r\n]+)"))
   end)
@@ -45,7 +49,7 @@ describe("TOC", function()
     assert.truthy(toc:find("## Author:", 1, true))
     assert.truthy(toc:find("## Interface:", 1, true))
     assert.truthy(toc:find("## SavedVariables: SupplyChainDB, CheapestCraftingDB", 1, true))
-    assert.equal("Crafting", toc:match("## Category:%s*([^\r\n]+)"))
+    assert.equal("Professions", toc:match("## Category:%s*([^\r\n]+)"))
   end)
 
   it("lists every addon Lua file and nothing missing", function()

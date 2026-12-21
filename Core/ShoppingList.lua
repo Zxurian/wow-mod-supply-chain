@@ -10,7 +10,8 @@ local function sortRows(rows)
   table.sort(rows, function(a, b) return a.itemID < b.itemID end)
 end
 
--- planned: Planner.solveAll result (uses raw + remaining); prices: PriceService;
+-- planned: Planner.solveAll result (uses raw + remaining) and bought = { [itemID] = n }
+-- (Auction House purchases waiting in the mailbox); prices: PriceService;
 -- opts = { now, actualMaxAge = prices.freshFor (15 minutes) }.
 -- row.approx: an AH price that isn't exact (no fresh scrape, or not enough listed);
 -- list.ahApprox: any AH row is approximate.
@@ -23,8 +24,9 @@ function ShoppingList.build(planned, prices, opts)
 
   for itemID, need in pairs(planned.raw or {}) do
     local have = (planned.remaining and planned.remaining[itemID]) or 0
-    local row = { itemID = itemID, need = need, have = have, toBuy = math.max(0, need - have),
-                  actual = false, short = false }
+    local bought = (planned.bought and planned.bought[itemID]) or 0
+    local row = { itemID = itemID, need = need, have = have, bought = bought,
+                  toBuy = math.max(0, need - have - bought), actual = false, short = false }
     -- Where to buy: the cheaper total for what is left to buy (vendors sell in lots).
     local where
     if row.toBuy > 0 then

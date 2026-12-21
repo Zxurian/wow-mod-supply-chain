@@ -29,9 +29,20 @@ describe("changelog pipeline", function()
     local ns = {}
     assert(loadstring(src))("SupplyChain", ns)
     assert.same({
-      { version = "0.2.0", date = "2027-01-02", lines = { "Two \"quoted\"", "Three" } },
-      { version = "0.1.0", date = "2026-12-11", lines = { "One" } },
+      { version = "0.2.0", date = "2027-01-02", sections = { { lines = { "Two \"quoted\"", "Three" } } } },
+      { version = "0.1.0", date = "2026-12-11", sections = { { lines = { "One" } } } },
     }, ns.Changelog)
+  end)
+
+  it("groups lines under ### headings", function()
+    local src = gen.generate("## [0.2.0] - 2027-01-02\n- Loose\n\n### Chain tab\n- A\n- B\n### Task List\n- C\n")
+    local ns = {}
+    assert(loadstring(src))("SupplyChain", ns)
+    assert.same({ { version = "0.2.0", date = "2027-01-02", sections = {
+      { lines = { "Loose" } },
+      { title = "Chain tab", lines = { "A", "B" } },
+      { title = "Task List", lines = { "C" } },
+    } } }, ns.Changelog)
   end)
 
   it("Changelog.lua loads into ns", function()
@@ -49,6 +60,12 @@ describe("Versioning", function()
     assert.is_false(ns.Versioning.shouldShow("0.1.0", "0.1.0", true))
     assert.is_false(ns.Versioning.shouldShow("0.1.0", "0.2.0", false))
     assert.is_true(ns.Versioning.shouldShow("0.1.0", "0.2.0", true))
+  end)
+
+  it("markup colours **bold** and `code` and leaves other text alone", function()
+    local m = ns.Versioning.markup
+    assert.equal("a |cffffd100Bold|r b |cff9fdf9f/sc|r c", m("a **Bold** b `/sc` c"))
+    assert.equal("plain * text", m("plain * text"))
   end)
 
   it("latest returns only the newest entry", function()

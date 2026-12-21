@@ -72,6 +72,28 @@ describe("Tasks.generate", function()
     for _, s in ipairs(steps) do assert.is_nil(s.id:match("^craft:Bob%-R:")) end
   end)
 
+  it("buys an item on the character plan.buyers names, and mails it to who needs it", function()
+    local plan = ns.Plans.add(store, 3840, 1, {}, {}, "Main-R", 0)
+    plan.buyers = { [2589] = "Alt-R" }
+    local steps = generate()
+    assert.is_nil(find(steps, "buy:Main-R:2589"))
+    local buy = find(steps, "buy:Alt-R:2589")
+    assert.equal("Alt-R", buy.char); assert.equal(4, buy.quantity)
+    assert.is_nil(buy.uses)                                  -- Main crafts the bolts, not the buyer
+    local mail = find(steps, "mail:Alt-R>Main-R:2589")
+    assert.equal(4, mail.quantity); assert.same({ "buy:Alt-R:2589" }, mail.after)
+    assert.is_not_nil(find(steps, "buy:Main-R:2320"))
+  end)
+
+  it("a buyer who also crafts with the item counts it as used", function()
+    w.db.known[2963] = { ["Alt-R"] = true }
+    local plan = ns.Plans.add(store, 3840, 1, {}, {}, "Main-R", 0)
+    plan.buyers = { [2589] = "Alt-R" }
+    local steps = generate()
+    assert.same({ [2963] = 2 }, find(steps, "buy:Alt-R:2589").uses)
+    assert.is_nil(find(steps, "mail:Main-R>Alt-R:2589")); assert.is_nil(find(steps, "mail:Alt-R>Main-R:2589"))
+  end)
+
   it("mails an owned intermediate from where it is to the alt who needs it", function()
     -- Gadget (Main): 2x Widget crafted by Main (1 craft, 1 spare after Gear takes it),
     -- Gear crafted by Alt needs 1 Widget -> the spare Widget is mailed Main -> Alt.
@@ -233,6 +255,35 @@ describe("Tasks columns and latch", function()
                   bank = { ["Main-R"] = { [2589] = 5 }, ["Alt-R"] = { [2589] = 1 } } }
     assert.same({ required = 4, onHand = 3, bank = 5, alts = 3, altsBy = { { char = "Alt-R", bags = 2, bank = 1 } } },
                 ns.Tasks.columns(buy, obs))
+  end)
+
+  it("sources: the bank first, then what is left to buy and from where", function()
+    local step = { id = "buy:Main-R:2589", kind = "buy", char = "Main-R", itemID = 2589, quantity = 30 }
+    local obs = { counts = { ["Main-R"] = { [2589] = 5 } }, bank = { ["Main-R"] = { [2589] = 12 } } }
+    local where = { source = "vendor", vendor = "Bob", zone = "Elwynn" }
+    assert.same({ { kind = "bank", n = 12 }, { kind = "buy", n = 13, source = "vendor", vendor = "Bob", zone = "Elwynn" } },
+                ns.Tasks.sources(step, obs, where))
+    obs.bank["Main-R"][2589] = 40
+    assert.same({ { kind = "bank", n = 25 } }, ns.Tasks.sources(step, obs, where))
+  end)
+
+  it("sources: the bank, then what was bought and waits in the mailbox, then the rest to buy", function()
+    local step = { id = "buy:Main-R:2589", kind = "buy", char = "Main-R", itemID = 2589, quantity = 30 }
+    local obs = { counts = { ["Main-R"] = { [2589] = 5 } }, bank = { ["Main-R"] = { [2589] = 12 } },
+                  mailbox = { ["Main-R"] = { [2589] = 10 } } }
+    assert.equal(10, ns.Tasks.inMailbox(step, obs)); assert.equal(3, ns.Tasks.toBuy(step, obs))
+    assert.same({ { kind = "bank", n = 12 }, { kind = "mailbox", n = 10 }, { kind = "buy", n = 3 } },
+                ns.Tasks.sources(step, obs, nil))
+    obs.mailbox["Main-R"][2589] = 50
+    assert.same({ { kind = "bank", n = 12 }, { kind = "mailbox", n = 13 } }, ns.Tasks.sources(step, obs, nil))
+    assert.equal(0, ns.Tasks.toBuy(step, obs))
+  end)
+
+  it("sources: nothing for a done step, a craft step, or with no snapshot the whole quantity to buy", function()
+    local step = { id = "buy:Main-R:2589", kind = "buy", char = "Main-R", itemID = 2589, quantity = 30 }
+    assert.same({}, ns.Tasks.sources(step, { counts = { ["Main-R"] = { [2589] = 30 } } }, nil))
+    assert.same({}, ns.Tasks.sources({ id = "c", kind = "craft", char = "Main-R", recipeID = 1, quantity = 3, crafts = 3 }, {}, nil))
+    assert.same({ { kind = "buy", n = 30 } }, ns.Tasks.sources(step, nil, nil))
   end)
 
   it("columns: a character never seen counts as nothing", function()

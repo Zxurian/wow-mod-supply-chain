@@ -6,6 +6,7 @@ local Kit = ns.Kit
 
 local WIDTH, HEIGHT = 520, 440
 local CONTENT_WIDTH = WIDTH - 50
+local SECTION_COLOR = "|cff66ccff"   -- group headings, apart from the gold version header
 
 local ChangelogWindow = {}
 
@@ -21,10 +22,19 @@ function ChangelogWindow:Show(entries)
   local c = self.canvas
   c:Reset()
   for _, entry in ipairs(entries) do
-    c:Header(entry.version .. "  " .. Kit.GREY .. entry.date .. "|r")
-    for _, line in ipairs(entry.lines) do
-      local fs = c:Text(18, c.y, CONTENT_WIDTH - 26, "• " .. line, { wrap = true, font = GameFontHighlight })
-      c.y = c.y + math.max(14, fs:GetStringHeight()) + 4
+    c:Header("Version " .. entry.version .. "   " .. Kit.GREY .. entry.date .. "|r")
+    for i, section in ipairs(entry.sections) do
+      if section.title then
+        c.y = c.y + (i > 1 and 10 or 4)
+        c:Text(8, c.y, CONTENT_WIDTH - 16, SECTION_COLOR .. section.title .. "|r", { font = GameFontNormal })
+        c.y = c.y + 18
+      end
+      for _, line in ipairs(section.lines) do
+        c:Text(16, c.y, 12, Kit.YELLOW .. "•|r", { font = GameFontHighlight })
+        local fs = c:Text(30, c.y, CONTENT_WIDTH - 40, ns.Versioning.markup(line),
+                          { wrap = true, font = GameFontHighlight })
+        c.y = c.y + math.max(14, fs:GetStringHeight()) + 7
+      end
     end
   end
   c:Finish()

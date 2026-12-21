@@ -1,4 +1,4 @@
--- The Auction House: "Scrape Auction House" (one search at a time, each sent when the
+-- The Auction House: "Get Latest Prices" (one search at a time, each sent when the
 -- last one's results arrive or the search throttle is ready again), passive capture of
 -- the commodity searches you run yourself, and re-solving the plans after a scrape.
 -- Nothing runs on a schedule: only events, clicks and a one-off timeout per search.
@@ -44,6 +44,48 @@ local function readResults(itemID)
 end
 
 local function nameOf(itemID) return App:NameOf(itemID) or ("Item #" .. itemID) end
+
+-- TSM's Auction House window, when it is the one showing (it replaces Blizzard's).
+local function tsmAuctionShown()
+  if not (TSM_API and TSM_API.IsUIVisible) then return false end
+  local ok, shown = pcall(TSM_API.IsUIVisible, "AUCTION")
+  return ok and shown and true or false
+end
+
+-- Searches an item in the Auction House's own search bar (the Shopping List's click).
+-- Calling the bar's methods is all it does; no Blizzard frame is changed. With TSM's
+-- window showing, the item's link is inserted instead: TSM's Browse tab searches any
+-- item linked while it is open.
+function App:SearchAH(itemID)
+  if not App.ah.open then return false end
+  local name = App:NameOf(itemID)
+  if not name then
+    self:Say("Item #" .. itemID .. " isn't loaded yet: click again in a moment.")
+    return false
+  end
+  if tsmAuctionShown() then
+    local link = select(2, C_Item.GetItemInfo(itemID))
+    local ok, handled = false, false
+    if link and ChatEdit_InsertLink then ok, handled = pcall(ChatEdit_InsertLink, link) end
+    if ok and handled then return true end
+    self:Say("Open the Browse tab in TSM's Auction House window, then click " .. name .. " again.")
+    return false
+  end
+  local frame = AuctionHouseFrame
+  local bar = frame and frame.SearchBar
+  if bar and bar.SetSearchText and bar.StartSearch then
+    local searched = pcall(function()
+      if frame.SetDisplayMode and AuctionHouseFrameDisplayMode and AuctionHouseFrameDisplayMode.Buy then
+        frame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
+      end
+      bar:SetSearchText('"' .. name .. '"')
+      bar:StartSearch()
+    end)
+    if searched then return true end
+  end
+  self:Say("Search the Auction House for " .. name .. ".")
+  return false
+end
 
 local searchToken = 0
 local sendNext
@@ -96,7 +138,9 @@ function App:ScrapeItems(itemIDs, onDone)
 end
 
 -- Re-solves this character's plans with the new prices and says what changed.
-function App:Replan()
+-- opts.atVendor (after a vendor visit): leaves out the "not re-priced" lines and the note.
+function App:Replan(opts)
+  local atVendor = opts and opts.atVendor
   local report = ns.Session.replan(self.global, self:FreezeArgs())
   local lines = {}
   -- One line for every plan together: the same item switching in several plans (the
@@ -124,32 +168,35 @@ function App:Replan()
     lines[#lines + 1] = "Prices changed: " .. table.concat(parts, "; ") .. note .. ". Task List updated."
   end
   local said = {}
-  for _, plan in ipairs(report.elsewhere) do
-    local r = self.global.recipes[plan.recipeID]
-    local line = ((r and r.name) or ("Recipe #" .. plan.recipeID))
-      .. " was not re-priced: some of its items are with other characters."
-    if not said[line] then said[line] = true; lines[#lines + 1] = line end
-  end
-  for _, owner in ipairs(report.others) do
-    lines[#lines + 1] = owner .. "'s plans were not re-priced — scrape on " .. owner .. "."
+  if not atVendor then
+    for _, plan in ipairs(report.elsewhere) do
+      local r = self.global.recipes[plan.recipeID]
+      local line = ((r and r.name) or ("Recipe #" .. plan.recipeID))
+        .. " was not re-priced: some of its items are with other characters."
+      if not said[line] then said[line] = true; lines[#lines + 1] = line end
+    end
+    for _, owner in ipairs(report.others) do
+      lines[#lines + 1] = owner .. "'s plans were not re-priced — Get Latest Prices on " .. owner .. "."
+    end
   end
   for _, line in ipairs(lines) do self:Say(line) end
-  self.ah.note = #lines > 0 and lines or nil
+  if not atVendor then self.ah.note = #lines > 0 and lines or nil end
   self:Refresh()
   return report
 end
 
--- "Scrape Auction House": every item of this character's plans, then re-solve.
+-- "Get Latest Prices": every item of this character's plans and the items other
+-- characters' plans have it buy, then re-solve.
 function App:ScrapeList()
   if self.ShowMain then self:ShowMain(ns.Window.TAB_SHOPPING) end
   local items = ns.Scrape.itemsFor(self.global, self.charKey, MAX_DEPTH)
   if #items == 0 then
-    self:Say("Nothing to scrape: add a recipe to the Task List first.")
+    self:Say("Nothing to price: add a work order first.")
     return
   end
   self.ah.note = nil
   self:ScrapeItems(items, function(run)
-    self:Say("Scraped " .. run.done .. " items.")
+    self:Say("Got the latest prices for " .. run.done .. " items.")
     self:Replan()
   end)
 end
@@ -372,15 +419,28 @@ App:OnEnableDo(function(app)
     cancelQuote()
     app:Refresh()
   end)
+  -- What was last confirmed, by Buy next or anything else: on success it is recorded
+  -- as waiting in the mailbox (Auction House purchases are mailed).
+  if has("ConfirmCommoditiesPurchase") then
+    hooksecurefunc(C_AuctionHouse, "ConfirmCommoditiesPurchase", function(itemID, qty)
+      app.ah.confirmed = { itemID = itemID, qty = qty }
+    end)
+  end
   app:SafeRegister(AuctionHouse, "COMMODITY_PURCHASE_SUCCEEDED", function()
+    local c = app.ah.confirmed
+    app.ah.confirmed = nil
+    if c then app:RecordBought(c.itemID, c.qty) end
     local q = app.ah.quote
-    if not (q and q.state == "buying") then return end
-    app:Say("Bought " .. what(q) .. " for " .. ns.Money.format(q.total) .. ".")
-    app.ah.skip[q.itemID] = true   -- bag counts arrive a moment later: don't buy it twice
-    app.ah.quote = nil
+    if q and q.state == "buying" then
+      app:Say("Bought " .. what(q) .. " for " .. ns.Money.format(q.total) .. ".")
+      -- The scrape still lists what was just bought: leave the rest of a partial buy for later.
+      app.ah.skip[q.itemID] = true
+      app.ah.quote = nil
+    end
     app:Refresh()
   end)
   app:SafeRegister(AuctionHouse, "COMMODITY_PURCHASE_FAILED", function()
+    app.ah.confirmed = nil
     local q = app.ah.quote
     if not q then return end
     app:Say("Buying " .. what(q) .. " failed.")
@@ -396,6 +456,15 @@ App:OnEnableDo(function(app)
     app:Refresh()
   end)
 end)
+
+-- Records an Auction House purchase as waiting in this character's mailbox (only items
+-- the plans use): the Shopping List counts it as bought until it is taken from the mail.
+function App:RecordBought(itemID, qty)
+  if itemID == nil or not self:ReachableItems()[itemID] then return end
+  local char = ns.DB.ensureChar(self.global, self.charKey)
+  char.mailbox = char.mailbox or {}
+  ns.Obs.addBought(char.mailbox, itemID, qty)
+end
 
 -- Debug: "/cc clearah" forgets every saved Auction House price (scrapes and your own
 -- searches), which items aren't commodities, and whether confirming needs a click.
@@ -418,13 +487,17 @@ App:OnEnableDo(function(app)
     app.ah.open = true
     app.ah.skip, app.ah.byHand = {}, {}
     app:Refresh()
-    -- Our buttons live in our window, not on the AH's: open it when there is AH shopping.
-    if #app:Compute().list.ah > 0 and app.ShowMain then app:ShowMain(ns.Window.TAB_SHOPPING) end
+    -- Our buttons live in our window, not on the AH's: when there is AH shopping, the task
+    -- alert offers it (the window doesn't open by itself).
+    if #app:Compute().list.ah > 0 and app.RaiseAlert then
+      app:RaiseAlert("ah", "Auction House: items on your Shopping List to buy")
+    end
   end)
   app:SafeRegister(AuctionHouse, "AUCTION_HOUSE_CLOSED", function()
     app.ah.open = false
     app.ah.run, app.ah.checking = nil, nil
     cancelQuote()
+    if app.ClearAlert then app:ClearAlert("ah") end
     app:Refresh()
   end)
   app:SafeRegister(AuctionHouse, "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", function()

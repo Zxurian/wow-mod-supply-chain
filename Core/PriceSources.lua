@@ -22,10 +22,33 @@ local FUNCTIONS = {
   Auctioneer = function(env) return path(env, "AucAdvanced", "API", "GetMarketValue") end,
 }
 
+-- TSM price strings the Options let you pick, in menu order, with their labels.
+PriceSources.TSM_PRICES = {
+  { "dbmarket", "Market value" },
+  { "dbminbuyout", "Lowest buyout" },
+  { "dbrecent", "Recent value" },
+  { "dbhistorical", "Historical value" },
+  { "dbregionmarketavg", "Region market value" },
+  { "dbregionsaleavg", "Region sale average" },
+  { "dbregionhistorical", "Region historical value" },
+}
+PriceSources.TSM_DEFAULT = "dbmarket"
+
+local function tsmPrice(opts)
+  return opts and opts.tsmPrice or PriceSources.TSM_DEFAULT
+end
+
+-- opts = { tsmPrice = a TSM price string } | nil
 local CALLS = {
-  TSM = function(fn, itemID) return fn("dbmarket", "i:" .. itemID) end,
+  TSM = function(fn, itemID, opts) return fn(tsmPrice(opts), "i:" .. itemID) end,
   Auctionator = function(fn, itemID) return fn("SupplyChain", itemID) end,
   Auctioneer = function(fn, itemID) return fn("item:" .. itemID) end,
+}
+
+local DETAILS = {
+  TSM = tsmPrice,
+  Auctionator = function() return "last scan price" end,
+  Auctioneer = function() return "market value" end,
 }
 
 local function available(name, env)
@@ -50,13 +73,19 @@ function PriceSources.resolve(setting, env)
 end
 
 -- Returns fn(itemID) -> copper|nil, or nil for "Builtin" / an unknown name.
-function PriceSources.adapter(name, env)
+function PriceSources.adapter(name, env, opts)
   if not FUNCTIONS[name] then return nil end
   return function(itemID)
     local fn = FUNCTIONS[name](env)
     if type(fn) ~= "function" then return nil end
-    local ok, v = pcall(CALLS[name], fn, itemID)
+    local ok, v = pcall(CALLS[name], fn, itemID, opts)
     if not ok or type(v) ~= "number" then return nil end
     return math.floor(v)
   end
+end
+
+-- For the price tooltip: { name, detail|nil }, e.g. { name = "TSM", detail = "dbmarket" }.
+function PriceSources.describe(name, opts)
+  local detail = DETAILS[name]
+  return { name = name, detail = detail and detail(opts) or nil }
 end

@@ -1,5 +1,5 @@
 -- Hand-built minimap button (our own frame on the minimap edge). Left-click: the
--- Supply Chain window; right-click: Options; drag: move around the edge.
+-- Supply Chain window; right-click: the Options window; drag: move around the edge.
 local _, ns = ...
 local App = ns.App
 
@@ -45,7 +45,7 @@ local function create()
   bg:SetPoint("TOPLEFT", 7, -5)
   local icon = button:CreateTexture(nil, "ARTWORK")
   icon:SetSize(17, 17)
-  icon:SetTexture("Interface\\Icons\\Trade_BlackSmithing")
+  icon:SetTexture(ns.Kit.ICON)
   icon:SetPoint("TOPLEFT", 7, -6)
   local border = button:CreateTexture(nil, "OVERLAY")
   border:SetSize(53, 53)
