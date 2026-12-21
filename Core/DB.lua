@@ -86,6 +86,12 @@ function DB.ensure(global)
   if global.store == nil then global.store = ns.Plans.newStore() end
   ns.Plans.migrate(global.store)
   if global.obs == nil then global.obs = ns.Obs.new() end
+  -- An earlier build saved mailbox records as { n, at }: keep just the count.
+  for _, c in pairs(global.chars) do
+    for itemID, e in pairs(c.mailbox or {}) do
+      if type(e) == "table" then c.mailbox[itemID] = (tonumber(e.n) or 0) > 0 and e.n or nil end
+    end
+  end
   global.schema = DB.SCHEMA
   return global
 end
