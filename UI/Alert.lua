@@ -14,7 +14,9 @@ local Alert = {}
 LibStub("AceEvent-3.0"):Embed(Alert)
 ns.Alert = Alert
 
-local SIZE = 34
+local SIZE = 68
+local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"   -- a white disc: crops to a circle
+local GLOW = "Interface\\GLUES\\Models\\UI_Draenei\\GenericGlow64"  -- a soft round glow
 local button
 local reasons = {}   -- [key] = text for the tooltip
 local order = { "login", "merchant", "ah", "mail", "bank", "profession" }
@@ -26,31 +28,48 @@ local function create()
   button:SetPoint("TOPRIGHT", Minimap, "BOTTOMLEFT", 0, 0)
   button:RegisterForClicks("LeftButtonUp")
 
+  -- A glow behind the circle; only its rim shows past the icon, as a halo.
   local glow = button:CreateTexture(nil, "BACKGROUND")
-  glow:SetSize(SIZE * 1.9, SIZE * 1.9)
+  glow:SetSize(SIZE * 1.75, SIZE * 1.75)
   glow:SetPoint("CENTER")
-  glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+  glow:SetTexture(GLOW)
   glow:SetBlendMode("ADD")
-  glow:SetVertexColor(1, 0.82, 0.2, 1)
-  local icon = button:CreateTexture(nil, "ARTWORK")
-  icon:SetSize(SIZE - 12, SIZE - 12)
-  icon:SetPoint("CENTER")
-  icon:SetTexture(ns.Kit.ICON)
-  button.icon = icon
-  local border = button:CreateTexture(nil, "OVERLAY")
-  border:SetSize(SIZE * 1.7, SIZE * 1.7)
-  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-  border:SetPoint("TOPLEFT", 1, -1)
-  button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+  glow:SetVertexColor(1, 0.8, 0.3, 1)
+  button.glow = glow
 
-  -- The pulse: the whole icon fades in and out, round and round.
+  -- The icon, cropped to a circle; no border.
+  local icon = button:CreateTexture(nil, "ARTWORK")
+  icon:SetAllPoints()
+  icon:SetTexture(ns.Kit.ICON)
+  icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  local mask = button:CreateMaskTexture()
+  mask:SetTexture(ROUND, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+  mask:SetAllPoints(icon)
+  icon:AddMaskTexture(mask)
+  button.icon = icon
+
+  -- Mouse-over: the circle lightens.
+  local hl = button:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetAllPoints()
+  hl:SetTexture(ROUND)
+  hl:SetBlendMode("ADD")
+  hl:SetAlpha(0.2)
+
+  -- The pulse: the glow swells and fades, round and round; the icon stays put.
   local pulse = button:CreateAnimationGroup()
   pulse:SetLooping("BOUNCE")
   local fade = pulse:CreateAnimation("Alpha")
+  fade:SetTarget(glow)
   fade:SetFromAlpha(1)
-  fade:SetToAlpha(0.35)
-  fade:SetDuration(0.7)
+  fade:SetToAlpha(0.2)
+  fade:SetDuration(0.8)
   fade:SetSmoothing("IN_OUT")
+  local swell = pulse:CreateAnimation("Scale")
+  swell:SetTarget(glow)
+  swell:SetScaleFrom(1, 1)
+  swell:SetScaleTo(0.85, 0.85)
+  swell:SetDuration(0.8)
+  swell:SetSmoothing("IN_OUT")
   button.pulse = pulse
 
   button:SetScript("OnClick", function()

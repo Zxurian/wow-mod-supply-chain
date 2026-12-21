@@ -60,14 +60,14 @@ for _, name in ipairs({
   "SetTextInsets", "SetHitRectInsets", "SetNormalFontObject", "SetHighlightFontObject", "SetDisabledFontObject",
   "SetMotionScriptsWhileDisabled", "UpdateScrollChildRect", "SetVerticalScroll", "SetHorizontalScroll",
   "SetClipsChildren", "SetResizable", "SetIgnoreParentAlpha", "SetSnapToPixelGrid", "SetTexelSnappingBias",
-  "SetPortraitToAsset", "SetPortraitTextureRaw", "RegisterEvent", "UnregisterEvent",
+  "SetPortraitToAsset", "SetPortraitTextureRaw", "AddMaskTexture", "RegisterEvent", "UnregisterEvent",
 }) do Obj[name] = noop end
 
 -- Animation groups: record looping and whether they play (w:anim()).
 local function newAnim()
   local a = {}
   for _, n in ipairs({ "SetFromAlpha", "SetToAlpha", "SetDuration", "SetSmoothing", "SetScale",
-                       "SetScaleFrom", "SetScaleTo", "SetOrder", "SetStartDelay" }) do a[n] = noop end
+                       "SetScaleFrom", "SetScaleTo", "SetOrder", "SetStartDelay", "SetTarget", "SetChildKey" }) do a[n] = noop end
   return a
 end
 function Obj:CreateAnimationGroup()
@@ -162,6 +162,7 @@ function Obj:GetTexture() return self.__texture end
 function Obj:SetAtlas(a) self.__atlas = a; return true end
 function Obj:GetAtlas() return self.__atlas end
 function Obj:CreateTexture(name) return newObj(self.__world, "Texture", name, self) end
+function Obj:CreateMaskTexture(name) return newObj(self.__world, "MaskTexture", name, self) end
 function Obj:CreateFontString(name) return newObj(self.__world, "FontString", name, self) end
 function Obj:SetNormalTexture(t)
   self.__normal = self.__normal or newObj(self.__world, "Texture", nil, self)
