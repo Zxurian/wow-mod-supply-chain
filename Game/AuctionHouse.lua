@@ -487,13 +487,17 @@ App:OnEnableDo(function(app)
     app.ah.open = true
     app.ah.skip, app.ah.byHand = {}, {}
     app:Refresh()
-    -- Our buttons live in our window, not on the AH's: open it when there is AH shopping.
-    if #app:Compute().list.ah > 0 and app.ShowMain then app:ShowMain(ns.Window.TAB_SHOPPING) end
+    -- Our buttons live in our window, not on the AH's: when there is AH shopping, the task
+    -- alert offers it (the window doesn't open by itself).
+    if #app:Compute().list.ah > 0 and app.RaiseAlert then
+      app:RaiseAlert("ah", "Auction House: items on your Shopping List to buy")
+    end
   end)
   app:SafeRegister(AuctionHouse, "AUCTION_HOUSE_CLOSED", function()
     app.ah.open = false
     app.ah.run, app.ah.checking = nil, nil
     cancelQuote()
+    if app.ClearAlert then app:ClearAlert("ah") end
     app:Refresh()
   end)
   app:SafeRegister(AuctionHouse, "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", function()

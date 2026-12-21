@@ -1,4 +1,4 @@
--- Task List tab of the Supply Chain window, and the one-line login reminder.
+-- Task List tab of the Supply Chain window (the login reminder is the task alert, UI/Alert.lua).
 -- Each line states its task's total; the Character column says who does it (click it on
 -- an Obtain or Craft line to choose someone else), the other columns where the items are
 -- (Alts = other characters' bags + bank). Steps are ticked from what happened (bags, mail,
@@ -257,10 +257,3 @@ end
 
 Window.views[Window.TAB_TASKS] = TaskListView
 
-App:OnEnableDo(function(app)
-  -- OnEnable runs at PLAYER_LOGIN.
-  C_Timer.After(5, function()
-    local n = app:Compute().pending
-    if n > 0 then app:Say(n .. " tasks waiting — /sc") end
-  end)
-end)

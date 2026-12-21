@@ -147,17 +147,6 @@ function App:MailStep(step, n)
   end
 end
 
-local function hasPendingMailSteps()
-  local s = App:Compute()
-  for _, step in ipairs(s.steps) do
-    if step.kind == "mail" and step.char == App.charKey
-      and not ns.Tasks.isDone(step, s.obs, App.global.overrides, s.latched) then
-      return true
-    end
-  end
-  return false
-end
-
 App:OnEnableDo(function(app)
   hooksecurefunc("SendMail", onSendMail)
   hooksecurefunc("TakeInboxItem", recordTaken)
@@ -173,7 +162,6 @@ App:OnEnableDo(function(app)
   app:SafeRegister(Mail, "MAIL_SHOW", function()
     app.atMailbox = true
     app:Refresh()
-    if app.ShowTaskList and hasPendingMailSteps() then app:ShowTaskList() end
   end)
   app:SafeRegister(Mail, "MAIL_INBOX_UPDATE", reconcileBought)
   app:SafeRegister(Mail, "MAIL_CLOSED", function()

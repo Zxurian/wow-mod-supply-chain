@@ -1,7 +1,7 @@
 -- Learns what merchants sell: lot price, lot size, vendor, zone, faction, limited stock.
 -- While a merchant is open, App.merchantItems maps the items they sell to their merchant
 -- index, so the Shopping List can offer "Buy" (App:BuyFromMerchant). Opening a merchant
--- who sells something the list still needs opens the Shopping List tab.
+-- who sells something the list still needs raises the task alert (UI/Alert.lua).
 local _, ns = ...
 local App = ns.App
 
@@ -143,13 +143,16 @@ App:OnEnableDo(function(app)
     app:Throttle("merchant", 0.5, function()
       if app.merchantKnown == nil then snapshotKnown() end
       capture()
-      if sellsNeeded() and app.ShowMain then app:ShowMain(ns.Window.TAB_SHOPPING) end
+      if sellsNeeded() and app.RaiseAlert then
+        app:RaiseAlert("merchant", "Vendor: sells items on your Shopping List")
+      end
     end)
   end)
   app:SafeRegister(Merchant, "MERCHANT_UPDATE", later)
   app:SafeRegister(Merchant, "MERCHANT_CLOSED", function()
     app.merchantItems, app.merchantKnown, app.merchantPrompt = nil, nil, nil
     app.merchantSkip = {}
+    if app.ClearAlert then app:ClearAlert("merchant") end
     app:Refresh()
   end)
 end)
