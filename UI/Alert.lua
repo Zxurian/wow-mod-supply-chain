@@ -22,12 +22,27 @@ local button
 local reasons = {}   -- [key] = text for the tooltip
 local order = { "login", "merchant", "ah", "mail", "bank", "profession" }
 
+-- Where the player left it (App.profile.alertPos, on UIParent), else just off the
+-- minimap's bottom-left corner.
+local function place()
+  local pos = App.profile.alertPos
+  button:ClearAllPoints()
+  if pos and pos.point then
+    button:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x or 0, pos.y or 0)
+  else
+    button:SetPoint("TOPRIGHT", Minimap, "BOTTOMLEFT", 0, 0)
+  end
+end
+
 local function create()
   button = CreateFrame("Button", "SupplyChainAlertButton", UIParent)
   button:SetSize(SIZE, SIZE)
   button:SetFrameStrata("HIGH")
-  button:SetPoint("TOPRIGHT", Minimap, "BOTTOMLEFT", 0, 0)
-  button:RegisterForClicks("LeftButtonUp")
+  button:SetMovable(true)
+  button:SetClampedToScreen(true)
+  button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  button:RegisterForDrag("LeftButton")
+  place()
 
   -- A glow behind the circle; only its rim shows past the icon, as a halo. Two layers
   -- added together make it brighter than one.
@@ -80,7 +95,19 @@ local function create()
   end
   button.pulse = pulse
 
-  button:SetScript("OnClick", function()
+  button:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  button:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local point, _, relPoint, x, y = self:GetPoint(1)
+    App.profile.alertPos = { point = point, relPoint = relPoint, x = x, y = y }
+  end)
+
+  button:SetScript("OnClick", function(_, mouse)
+    if mouse == "RightButton" then   -- back to its place by the minimap
+      App.profile.alertPos = nil
+      place()
+      return
+    end
     local atAH = reasons.ah ~= nil
     App:ClearAlerts()
     if atAH then App:ShowShoppingList() else App:ShowTaskList() end
@@ -93,6 +120,7 @@ local function create()
     end
     GameTooltip:AddLine(reasons.ah and "Click: open the Shopping List" or "Click: open the Task List",
       0.6, 0.6, 0.6)
+    GameTooltip:AddLine("Drag: move    Right-click: back by the minimap", 0.6, 0.6, 0.6)
     GameTooltip:Show()
   end)
   button:SetScript("OnLeave", function() GameTooltip:Hide() end)

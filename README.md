@@ -87,8 +87,9 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
   off the minimap's bottom-left corner when you log in with tasks waiting, or open a window where the Task List has
   something to do: a merchant or the Auction House selling what your Shopping List needs, a mailbox with mail to send
   or purchases to pick up, a bank holding items to take out, or a profession window with crafts ready. Hover it to see
-  why; click it to open Supply Chain on the Task List. It goes away once clicked, when the Supply Chain window opens,
-  or when the window that raised it closes.
+  why; click it to open Supply Chain on the Task List (the Shopping List at the Auction House). Drag it anywhere you
+  like; right-click puts it back by the minimap. It goes away once clicked, when the Supply Chain window opens, or when
+  the window that raised it closes.
 - Options opens in its own window beside the Supply Chain window (also the gear by its close button),
   so changes show there as you make them. Drag it elsewhere and it opens there from then on.
   The same options are under the game's AddOns settings as **Supply Chain**.
