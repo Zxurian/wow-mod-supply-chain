@@ -4,8 +4,9 @@
 -- to send or purchases to pick up, a bank holding items to fetch, a profession window
 -- with crafts ready) and when a character logs in with tasks waiting. Supply Chain's
 -- window never opens by itself for these. Clicking the icon opens the window on the
--- Task List; the icon goes when it is clicked, when the window opens, or when the
--- window that raised it closes (and nothing else still asks for it).
+-- Task List, or on the Shopping List at the Auction House; the icon goes when it is
+-- clicked, when the window opens, or when the window that raised it closes (and nothing
+-- else still asks for it).
 local _, ns = ...
 local App = ns.App
 local Tasks = ns.Tasks
@@ -80,8 +81,9 @@ local function create()
   button.pulse = pulse
 
   button:SetScript("OnClick", function()
+    local atAH = reasons.ah ~= nil
     App:ClearAlerts()
-    App:ShowTaskList()
+    if atAH then App:ShowShoppingList() else App:ShowTaskList() end
   end)
   button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -89,7 +91,8 @@ local function create()
     for _, key in ipairs(order) do
       if reasons[key] then GameTooltip:AddLine(reasons[key], 1, 1, 1, true) end
     end
-    GameTooltip:AddLine("Click: open the Task List", 0.6, 0.6, 0.6)
+    GameTooltip:AddLine(reasons.ah and "Click: open the Shopping List" or "Click: open the Task List",
+      0.6, 0.6, 0.6)
     GameTooltip:Show()
   end)
   button:SetScript("OnLeave", function() GameTooltip:Hide() end)
