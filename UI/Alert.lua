@@ -1,0 +1,193 @@
+-- The task alert: a pulsing Supply Chain icon just off the minimap's bottom-left corner.
+-- It shows when a window opens that has something on the Task List to do there (a
+-- merchant or the Auction House selling what the list still needs, a mailbox with mail
+-- to send or purchases to pick up, a bank holding items to fetch, a profession window
+-- with crafts ready) and when a character logs in with tasks waiting. Supply Chain's
+-- window never opens by itself for these. Clicking the icon opens the window on the
+-- Task List; the icon goes when it is clicked, when the window opens, or when the
+-- window that raised it closes (and nothing else still asks for it).
+local _, ns = ...
+local App = ns.App
+local Tasks = ns.Tasks
+
+local Alert = {}
+LibStub("AceEvent-3.0"):Embed(Alert)
+ns.Alert = Alert
+
+local SIZE = 34
+local button
+local reasons = {}   -- [key] = text for the tooltip
+local order = { "login", "merchant", "ah", "mail", "bank", "profession" }
+
+local function create()
+  button = CreateFrame("Button", "SupplyChainAlertButton", UIParent)
+  button:SetSize(SIZE, SIZE)
+  button:SetFrameStrata("HIGH")
+  button:SetPoint("TOPRIGHT", Minimap, "BOTTOMLEFT", 0, 0)
+  button:RegisterForClicks("LeftButtonUp")
+
+  local glow = button:CreateTexture(nil, "BACKGROUND")
+  glow:SetSize(SIZE * 1.9, SIZE * 1.9)
+  glow:SetPoint("CENTER")
+  glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+  glow:SetBlendMode("ADD")
+  glow:SetVertexColor(1, 0.82, 0.2, 1)
+  local icon = button:CreateTexture(nil, "ARTWORK")
+  icon:SetSize(SIZE - 12, SIZE - 12)
+  icon:SetPoint("CENTER")
+  icon:SetTexture(ns.Kit.ICON)
+  button.icon = icon
+  local border = button:CreateTexture(nil, "OVERLAY")
+  border:SetSize(SIZE * 1.7, SIZE * 1.7)
+  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  border:SetPoint("TOPLEFT", 1, -1)
+  button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+
+  -- The pulse: the whole icon fades in and out, round and round.
+  local pulse = button:CreateAnimationGroup()
+  pulse:SetLooping("BOUNCE")
+  local fade = pulse:CreateAnimation("Alpha")
+  fade:SetFromAlpha(1)
+  fade:SetToAlpha(0.35)
+  fade:SetDuration(0.7)
+  fade:SetSmoothing("IN_OUT")
+  button.pulse = pulse
+
+  button:SetScript("OnClick", function()
+    App:ClearAlerts()
+    App:ShowTaskList()
+  end)
+  button:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetText("Supply Chain")
+    for _, key in ipairs(order) do
+      if reasons[key] then GameTooltip:AddLine(reasons[key], 1, 1, 1, true) end
+    end
+    GameTooltip:AddLine("Click: open the Task List", 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  button:Hide()
+end
+
+local function update()
+  if not button then create() end
+  if next(reasons) then
+    button:Show()
+    if not button.pulse:IsPlaying() then button.pulse:Play() end
+  else
+    button.pulse:Stop()
+    button:Hide()
+  end
+end
+
+-- Shows the alert for key (one of `order`) with a line for its tooltip.
+function App:RaiseAlert(key, text)
+  reasons[key] = text
+  update()
+end
+
+-- Drops key's reason; the icon goes once no reason is left.
+function App:ClearAlert(key)
+  if reasons[key] == nil then return end
+  reasons[key] = nil
+  update()
+end
+
+function App:ClearAlerts()
+  wipe(reasons)
+  if button then update() end
+end
+
+function App:AlertShown()
+  return button ~= nil and button:IsShown()
+end
+
+--------------------------------------------------------------------------------
+-- What each window has to do on the Task List (this character's open steps)
+--------------------------------------------------------------------------------
+
+-- This character's open steps that are ready (nothing they wait on is left), with the
+-- session view-model.
+local function readySteps(app)
+  local s = app:Compute()
+  local out = {}
+  for _, step in ipairs(s.steps) do
+    if step.char == app.charKey and not Tasks.isDone(step, s.obs, app.global.overrides, s.latched)
+      and Tasks.ready(step, s.byId, s.obs, app.global.overrides, s.latched) then
+      out[#out + 1] = step
+    end
+  end
+  return out, s
+end
+
+-- Mail to send from here, or purchases waiting in the mailbox.
+function Alert.mailWork(app)
+  local steps, s = readySteps(app)
+  for _, step in ipairs(steps) do
+    if step.kind == "mail" then return true end
+    if step.kind == "buy" and Tasks.inMailbox(step, s.obs) > 0 then return true end
+  end
+  return false
+end
+
+-- Items to obtain that are already in this character's bank.
+function Alert.bankWork(app)
+  local steps, s = readySteps(app)
+  for _, step in ipairs(steps) do
+    if step.kind == "buy" and Tasks.inBank(step, s.obs) > 0 then return true end
+  end
+  return false
+end
+
+-- Crafts ready for this profession (any profession when it isn't known).
+function Alert.craftWork(app, profession)
+  local steps = readySteps(app)
+  for _, step in ipairs(steps) do
+    if step.kind == "craft" then
+      local r = app.global.recipes[step.recipeID]
+      if not profession or not (r and r.profession) or r.profession == profession then return true end
+    end
+  end
+  return false
+end
+
+local function openProfession()
+  local T = C_TradeSkillUI
+  local base = T and T.GetBaseProfessionInfo and T.GetBaseProfessionInfo()
+  local name = ns.Capture.professionName(base and base.professionName)
+  if name == "" then return nil end
+  return name
+end
+
+App:OnEnableDo(function(app)
+  app:SafeRegister(Alert, "MAIL_SHOW", function()
+    app:Later(function()
+      if Alert.mailWork(app) then app:RaiseAlert("mail", "Mailbox: mail to send or purchases to pick up") end
+    end)
+  end)
+  app:SafeRegister(Alert, "MAIL_CLOSED", function() app:ClearAlert("mail") end)
+  app:SafeRegister(Alert, "BANKFRAME_OPENED", function()
+    -- The bank's contents are counted a moment after it opens (Game/Inventory.lua).
+    app:Throttle("alertBank", 1, function()
+      if Alert.bankWork(app) then app:RaiseAlert("bank", "Bank: items on the Task List to take out") end
+    end)
+  end)
+  app:SafeRegister(Alert, "BANKFRAME_CLOSED", function() app:ClearAlert("bank") end)
+  app:SafeRegister(Alert, "TRADE_SKILL_SHOW", function()
+    app:Throttle("alertProfession", 1, function()
+      local profession = openProfession()
+      if Alert.craftWork(app, profession) then
+        app:RaiseAlert("profession", (profession or "Profession") .. ": crafts on the Task List are ready")
+      end
+    end)
+  end)
+  app:SafeRegister(Alert, "TRADE_SKILL_CLOSE", function() app:ClearAlert("profession") end)
+  -- OnEnable runs at PLAYER_LOGIN; tasks are worked out once the bags are counted.
+  C_Timer.After(5, function()
+    local n = app:Compute().pending
+    if n > 0 then
+      app:RaiseAlert("login", n .. (n == 1 and " task" or " tasks") .. " waiting on this character")
+    end
+  end)
+end)

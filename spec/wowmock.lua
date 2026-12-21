@@ -63,6 +63,25 @@ for _, name in ipairs({
   "SetPortraitToAsset", "SetPortraitTextureRaw", "RegisterEvent", "UnregisterEvent",
 }) do Obj[name] = noop end
 
+-- Animation groups: record looping and whether they play (w:anim()).
+local function newAnim()
+  local a = {}
+  for _, n in ipairs({ "SetFromAlpha", "SetToAlpha", "SetDuration", "SetSmoothing", "SetScale",
+                       "SetScaleFrom", "SetScaleTo", "SetOrder", "SetStartDelay" }) do a[n] = noop end
+  return a
+end
+function Obj:CreateAnimationGroup()
+  local g = { playing = false }
+  function g:SetLooping(l) self.looping = l end
+  function g:CreateAnimation(kind) local a = newAnim(); a.kind = kind; return a end
+  function g:Play() self.playing = true end
+  function g:Stop() self.playing = false end
+  function g:IsPlaying() return self.playing end
+  self.__anims = self.__anims or {}
+  table.insert(self.__anims, g)
+  return g
+end
+
 function Obj:SetFontObject(f) self.__font = f end
 function Obj:SetVertexColor(r, g, b, a) self.__vertex = { r, g, b, a } end
 function Obj:GetVertexColor() return unpack(self.__vertex or { 1, 1, 1, 1 }) end
@@ -419,7 +438,11 @@ function M.new(data)
     env.GameTooltip.__fields = env.GameTooltip.__fields or {}
     env.GameTooltip.__fields[m] = noop
   end
-  env.GameTooltip.SetText = function(_, text) w.tooltip = text end
+  env.GameTooltip.SetText = function(_, text) w.tooltip = text; w.tooltipLines = {} end
+  env.GameTooltip.__fields.AddLine = function(_, text)
+    w.tooltipLines = w.tooltipLines or {}
+    table.insert(w.tooltipLines, text)
+  end
   -- Context menus (Blizzard_Menu): the last one opened is w.menu = { owner, title,
   -- radios = { { text, data, selected, pick() } } }.
   env.MenuUtil = { CreateContextMenu = function(owner, generator)

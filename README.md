@@ -65,7 +65,7 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
   at that quantity; **Craft N** crafts what is left of it in one click, once the profession
   window is open and your bags hold the reagents. A red line under a work order says what is short when materials its
   remaining crafts need have left the crafter's bags.
-- The Shopping List covers only the character you are on (an empty one says who else has things to buy). At the Auction House it opens itself when that character has AH items; click an item's name or icon there to search it in the Auction House (in TSM's Auction House window too, on its Browse tab); **Get Latest Prices** at its top
+- The Shopping List covers only the character you are on (an empty one says who else has things to buy). At the Auction House, click an item's name or icon there to search it in the Auction House (in TSM's Auction House window too, on its Browse tab); **Get Latest Prices** at its top
   searches everything your plans use (and what other characters' work orders have this one buy); your plans switch between buying and
   crafting where the prices say so, and a note says what changed. **Buy next** buys the
   next item's missing count, one click per item; when the live price is more than the
@@ -83,6 +83,12 @@ make install WOW_ADDONS="/path/to/World of Warcraft/<flavour>/Interface/AddOns"
   `/sc wipeall` — (debug) delete all saved data and reload (asks you to type `/sc wipeall confirm`).
   `/supplychain` and the old `/cc` work too.
 - Minimap button: left-click opens/closes the window, right-click opens/closes Options, drag to move.
+- Task alert: Supply Chain never opens its window by itself. Instead a pulsing Supply Chain icon appears just
+  off the minimap's bottom-left corner when you log in with tasks waiting, or open a window where the Task List has
+  something to do: a merchant or the Auction House selling what your Shopping List needs, a mailbox with mail to send
+  or purchases to pick up, a bank holding items to take out, or a profession window with crafts ready. Hover it to see
+  why; click it to open Supply Chain on the Task List. It goes away once clicked, when the Supply Chain window opens,
+  or when the window that raised it closes.
 - Options opens in its own window beside the Supply Chain window (also the gear by its close button),
   so changes show there as you make them. Drag it elsewhere and it opens there from then on.
   The same options are under the game's AddOns settings as **Supply Chain**.

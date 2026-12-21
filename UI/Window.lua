@@ -259,6 +259,7 @@ function Window:create()
   end)
   PanelTemplates_SetTab(f, self.tab)
   f:SetScript("OnShow", function()
+    App:ClearAlerts()   -- the window is open: the task alert has done its job
     self:syncProfessionTab()
     self.fitGear()
     App:Invalidate()

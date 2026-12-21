@@ -210,6 +210,13 @@ describe("in game (fake client)", function()
     Mock.findButton(frame(w), "Add Work Order"):Click(); w:runTimers()
   end
   local function tab(w, i) w.env["SupplyChainFrameTab" .. i]:Click(); w:runTimers() end
+  local function alert(w) return w.env.SupplyChainAlertButton end
+  local function alertShown(w) return alert(w) ~= nil and alert(w):IsShown() end
+  -- Windows that raise the task alert don't open ours: go to the Shopping List by hand.
+  local function toList(w)
+    assert.is_true(alertShown(w))
+    w.ns.App:ShowMain(w.ns.Window.TAB_SHOPPING); w:runTimers()
+  end
   local function choiceCell(w, path, kind)
     return Mock.findAll(frame(w), function(o) return o.ccChoicePath == path and o.ccChoice == kind end)[1]
   end
@@ -600,7 +607,7 @@ describe("in game (fake client)", function()
                                     hasExtendedCost = false, isPurchasable = true } } } }
     end
 
-    it("opens the Shopping List with a Buy button for what is missing", function()
+    it("raises the task alert (not the window); the Shopping List has a Buy button for what is missing", function()
       local w = chainWorld()
       bob(w); w:fire("MERCHANT_SHOW"); w:runTimers()   -- learn the vendor
       w:fire("MERCHANT_CLOSED"); w:runTimers()
@@ -608,7 +615,12 @@ describe("in game (fake client)", function()
       addToTasks(w)
       frame(w):Hide()
       w:fire("MERCHANT_SHOW"); w:runTimers()
-      assert.is_true(frame(w):IsShown()); assert.equal(3, w.ns.Window.tab)
+      assert.is_false(frame(w):IsShown())
+      assert.is_true(alertShown(w))
+      alert(w):Click(); w:runTimers()                  -- the alert opens the Task List
+      assert.is_true(frame(w):IsShown()); assert.equal(2, w.ns.Window.tab)
+      assert.is_false(alertShown(w))
+      tab(w, 3)
       local b = Mock.findAll(frame(w), function(o) return o.ccBuyItem == THREAD end)[1]
       assert.is_table(b); assert.equal("Buy 1", b:GetText())
       b:Click(); w:runTimers()
@@ -664,6 +676,7 @@ describe("in game (fake client)", function()
         { itemID = THREAD, info = { name = "Fine Thread", price = 50, stackCount = 1, numAvailable = -1,
                                     hasExtendedCost = false, isPurchasable = true } } } }
       w:fire("MERCHANT_SHOW"); w:runTimers()
+      toList(w)
       local t = frameText(w)
       local vendorAt = t:find("\nVendor\n", 1, true)
       assert.is_truthy(vendorAt, t)
@@ -708,6 +721,7 @@ describe("in game (fake client)", function()
       addToTasks(first)
       bobBoth(first, threadPrice)
       first:fire("MERCHANT_SHOW"); first:runTimers()
+      toList(first)
       return first
     end
 
@@ -760,6 +774,7 @@ describe("in game (fake client)", function()
       local w = newWorld():login()
       bob(w); w:fire("MERCHANT_SHOW"); w:runTimers()
       assert.is_true(w.env.SupplyChainFrame == nil or not w.env.SupplyChainFrame:IsShown())
+      assert.is_false(alertShown(w))
     end)
   end)
 
@@ -771,6 +786,7 @@ describe("in game (fake client)", function()
       w.ah.listings = listings or { [WOOL] = listing(50), [THREAD] = listing(100), [BOLT] = listing(400, 50),
                                     [SHOULDERS] = listing(3000, 5) }
       w:openAH()
+      toList(w)
       return w
     end
     local function scrape(w, advance)
@@ -788,6 +804,7 @@ describe("in game (fake client)", function()
       frame(w):Hide()
       w:openAH()
       assert.is_false(frame(w):IsShown())
+      assert.is_false(alertShown(w))
       w:slashCmd("cc", "list")
       assert.is_true(has(frameText(w), "Main Smith has"))
     end)
@@ -861,9 +878,17 @@ describe("in game (fake client)", function()
       assert.is_false(w.ns.App:SearchAH(WOOL))
     end)
 
-    it("opens the Shopping List at the AH, with nothing added to the AH window", function()
-      local w = ahWorld()
-      assert.is_true(frame(w):IsShown()); assert.equal(3, w.ns.Window.tab)
+    it("raises the task alert at the AH (not the window), with nothing added to the AH window", function()
+      local w = chainWorld()
+      addToTasks(w)
+      frame(w):Hide()
+      w:openAH()
+      assert.is_false(frame(w):IsShown())
+      assert.is_true(alertShown(w))
+      w:closeAH()
+      assert.is_false(alertShown(w))                   -- the AH closed: nothing to do there now
+      w:openAH()
+      toList(w)
       assert.is_nil(Mock.findButton(w.env.AuctionHouseFrame, "Shopping List"))
       assert.is_nil(Mock.findButton(w.env.AuctionHouseFrame, "Scrape"))
       assert.is_table(Mock.findButton(frame(w), "Get Latest Prices"))
@@ -930,6 +955,7 @@ describe("in game (fake client)", function()
       w.ah.listings = { [WOOL] = listing(50), [THREAD] = listing(100), [BOLT] = listing(100),
                         [SHOULDERS] = listing(3000, 5) }
       w:openAH()
+      toList(w)
       scrape(w)
       local n = 0
       for _, line in ipairs(w.chat) do if has(line, "Prices changed") then n = n + 1 end end
@@ -1607,6 +1633,110 @@ describe("in game (fake client)", function()
       assert.equal(9, g.obs.sent["Main Smith"]["Main Alt"][WOOL])
       w:fire("MAIL_CLOSED"); w:runTimers()
       assert.is_nil(Mock.findAll(frame(w), function(o) return o.ccMailStep ~= nil end)[1])
+    end)
+  end)
+
+  describe("task alert", function()
+    local function relog(w)
+      local w2 = newWorld()
+      w2.env.SupplyChainDB = w.env.SupplyChainDB
+      w2.bags, w2.bank = w.bags, w.bank
+      return w2:login()
+    end
+    local function tip(w)
+      alert(w):GetScript("OnEnter")(alert(w))
+      return table.concat(w.tooltipLines or {}, "\n")
+    end
+
+    it("pulses off the minimap's bottom-left when you log in with tasks waiting", function()
+      local w = chainWorld()
+      addToTasks(w)
+      local w2 = relog(w)
+      assert.is_true(alertShown(w2))
+      local point, rel, relPoint = alert(w2):GetPoint()
+      assert.equal("TOPRIGHT", point); assert.equal(w2.env.Minimap, rel); assert.equal("BOTTOMLEFT", relPoint)
+      assert.is_true(alert(w2).__anims[1]:IsPlaying())
+      assert.equal("BOUNCE", alert(w2).__anims[1].looping)
+      assert.is_true(has(tip(w2), "tasks waiting on this character"), tip(w2))
+      assert.is_true(w2.env.SupplyChainFrame == nil or not w2.env.SupplyChainFrame:IsShown())
+    end)
+
+    it("clicking it opens Supply Chain on the Task List and puts it away", function()
+      local w = chainWorld()
+      addToTasks(w)
+      local w2 = relog(w)
+      w2:slashCmd("sc", "list"); w2.env.SupplyChainFrame:Hide()   -- last seen on another tab
+      w2.ns.App:RaiseAlert("login", "x")
+      alert(w2):Click(); w2:runTimers()
+      assert.is_true(w2.env.SupplyChainFrame:IsShown()); assert.equal(2, w2.ns.Window.tab)
+      assert.is_false(alertShown(w2))
+      assert.is_false(alert(w2).__anims[1]:IsPlaying())
+    end)
+
+    it("goes when Supply Chain is opened some other way", function()
+      local w = chainWorld()
+      addToTasks(w)
+      local w2 = relog(w)
+      w2:slashCmd("sc")
+      assert.is_false(alertShown(w2))
+    end)
+
+    it("doesn't show at login with nothing to do", function()
+      local w = newWorld():login()
+      assert.is_false(alertShown(w))
+    end)
+
+    it("at a mailbox with mail to send; gone when the mailbox closes", function()
+      local w = chainWorld()
+      local g = w.ns.App.global
+      w.ns.DB.ensureChar(g, "Main Alt")
+      g.known[2964] = { ["Main Alt"] = true }          -- only the alt makes the bolts
+      w.bags[WOOL] = 9
+      addToTasks(w)
+      frame(w):Hide()
+      w:fire("MAIL_SHOW"); w:runTimers()
+      assert.is_true(alertShown(w))
+      assert.is_false(frame(w):IsShown())
+      assert.is_true(has(tip(w), "Mailbox"), tip(w))
+      w:fire("MAIL_CLOSED"); w:runTimers()
+      assert.is_false(alertShown(w))
+    end)
+
+    it("not at a mailbox with nothing to do there", function()
+      local w = chainWorld()
+      addToTasks(w)
+      frame(w):Hide()
+      w:fire("MAIL_SHOW"); w:runTimers()
+      assert.is_false(alertShown(w))
+    end)
+
+    it("at the bank when it holds items to take out", function()
+      local w = chainWorld()
+      addToTasks(w)
+      frame(w):Hide()
+      w.bank[WOOL] = 9
+      w:fire("BANKFRAME_OPENED"); w:runTimers()
+      assert.is_true(alertShown(w))
+      assert.is_true(has(tip(w), "Bank"), tip(w))
+      w:fire("BANKFRAME_CLOSED"); w:runTimers()
+      assert.is_false(alertShown(w))
+    end)
+
+    it("at the profession window with crafts ready for it", function()
+      local w = chainWorld()
+      addToTasks(w)
+      w:closeProfession()
+      frame(w):Hide()
+      w:openProfession(tailoring())
+      assert.is_false(alertShown(w))                   -- the wool isn't there yet
+      w:closeProfession()
+      w.bags[WOOL] = 9; w:fire("BAG_UPDATE_DELAYED"); w:runTimers()
+      w:openProfession(tailoring())
+      assert.is_true(alertShown(w))
+      assert.is_true(has(tip(w), "Tailoring: crafts"), tip(w))
+      assert.is_false(frame(w):IsShown())
+      w:closeProfession()
+      assert.is_false(alertShown(w))
     end)
   end)
 
