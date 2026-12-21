@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.11.4",
+    date = "2026-12-21",
+    sections = {
+      {
+        title = "Task alert",
+        lines = {
+          "At the Auction House, clicking the alert icon opens Supply Chain on the Shopping List instead of the Task List.",
+        },
+      },
+    },
+  },
+  {
     version = "0.11.3",
     date = "2026-12-21",
     sections = {

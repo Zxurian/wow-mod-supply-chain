@@ -888,6 +888,13 @@ describe("in game (fake client)", function()
       w:closeAH()
       assert.is_false(alertShown(w))                   -- the AH closed: nothing to do there now
       w:openAH()
+      alert(w):GetScript("OnEnter")(alert(w))
+      assert.is_true(table.concat(w.tooltipLines or {}, "\n"):find("open the Shopping List", 1, true) ~= nil)
+      alert(w):Click(); w:runTimers()                  -- at the AH it opens the Shopping List
+      assert.is_true(frame(w):IsShown()); assert.equal(w.ns.Window.TAB_SHOPPING, w.ns.Window.tab)
+      assert.is_false(alertShown(w))
+      w:closeAH(); frame(w):Hide()
+      w:openAH()
       toList(w)
       assert.is_nil(Mock.findButton(w.env.AuctionHouseFrame, "Shopping List"))
       assert.is_nil(Mock.findButton(w.env.AuctionHouseFrame, "Scrape"))

@@ -1,3 +1,3 @@
-## [0.11.3] - 2026-12-21
+## [0.11.4] - 2026-12-21
 ### Task alert
-- The glow around the alert icon is bigger and brighter.
+- At the Auction House, clicking the alert icon opens Supply Chain on the Shopping List instead of the Task List.
