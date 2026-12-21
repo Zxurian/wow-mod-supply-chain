@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.11.5",
+    date = "2026-12-21",
+    sections = {
+      {
+        title = "Task alert",
+        lines = {
+          "Drag the alert icon to put it wherever you like; it stays there. Right-click it to put it back by the minimap.",
+        },
+      },
+    },
+  },
+  {
     version = "0.11.4",
     date = "2026-12-21",
     sections = {

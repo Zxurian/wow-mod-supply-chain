@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.11.5] - 2026-12-21
+### Task alert
+- Drag the alert icon to put it wherever you like; it stays there. Right-click it to put it back by the minimap.
+
 ## [0.11.4] - 2026-12-21
 ### Task alert
 - At the Auction House, clicking the alert icon opens Supply Chain on the Shopping List instead of the Task List.

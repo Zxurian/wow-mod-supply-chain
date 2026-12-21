@@ -1,3 +1,3 @@
-## [0.11.4] - 2026-12-21
+## [0.11.5] - 2026-12-21
 ### Task alert
-- At the Auction House, clicking the alert icon opens Supply Chain on the Shopping List instead of the Task List.
+- Drag the alert icon to put it wherever you like; it stays there. Right-click it to put it back by the minimap.
