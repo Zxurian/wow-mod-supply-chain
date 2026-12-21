@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.11.2",
+    date = "2026-12-21",
+    sections = {
+      {
+        title = "Task alert",
+        lines = {
+          "The alert icon is twice the size: just the Supply Chain icon in a circle, without the gold border, with a soft glow around it that pulses.",
+        },
+      },
+    },
+  },
+  {
     version = "0.11.1",
     date = "2026-12-21",
     sections = {
