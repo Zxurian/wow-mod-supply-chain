@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.11.1] - 2026-12-21
+### Shopping List
+- Fixed an error on opening the mailbox ("bad argument #1 to 'min'") with Auction House purchases recorded by an earlier test build.
+
 ## [0.11.0] - 2026-12-21
 ### Task alert
 - Supply Chain no longer opens its window by itself at a merchant, the Auction House or a mailbox. Instead a pulsing Supply Chain icon appears just off the minimap's bottom-left corner; click it to open Supply Chain on the Task List.

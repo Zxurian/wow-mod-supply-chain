@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.11.1",
+    date = "2026-12-21",
+    sections = {
+      {
+        title = "Shopping List",
+        lines = {
+          "Fixed an error on opening the mailbox (\"bad argument #1 to 'min'\") with Auction House purchases recorded by an earlier test build.",
+        },
+      },
+    },
+  },
+  {
     version = "0.11.0",
     date = "2026-12-21",
     sections = {
