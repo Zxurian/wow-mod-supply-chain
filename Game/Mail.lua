@@ -69,6 +69,31 @@ end
 
 App.atMailbox = false
 
+-- Auction House purchases waiting in the mailbox (char.mailbox) are capped at what the
+-- inbox still holds from senders that aren't your characters or guildies, so items
+-- taken by hand or by any addon leave the Shopping List's "In mailbox". Skipped while
+-- the inbox can't show every mail.
+
+local function reconcileBought()
+  local char = App.global.chars[App.charKey]
+  if not (App.atMailbox and char and char.mailbox and next(char.mailbox)) or not GetInboxNumItems then return end
+  local shown, total = GetInboxNumItems()
+  if (total or shown or 0) > (shown or 0) then return end
+  local inbox = {}
+  for i = 1, shown do
+    local from = ns.DB.canonicalName(App.global, select(3, GetInboxHeaderInfo(i)), App.realm, App.regional)
+    if not (from and (App.global.chars[from] or App.global.guildies[from])) then
+      for a = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
+        local _, itemID, _, count = GetInboxItem(i, a)
+        if type(itemID) ~= "number" then itemID = itemIDFromLink(GetInboxItemLink(i, a)) end
+        if itemID and count and count > 0 then inbox[itemID] = (inbox[itemID] or 0) + count end
+      end
+    end
+  end
+  ns.Obs.capBought(char.mailbox, inbox)
+  App:Refresh()
+end
+
 -- Backpack (0), the bag slots and the reagent bag where the client has one.
 local function lastBag() return NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 end
 
@@ -122,17 +147,6 @@ function App:MailStep(step, n)
   end
 end
 
-local function hasPendingMailSteps()
-  local s = App:Compute()
-  for _, step in ipairs(s.steps) do
-    if step.kind == "mail" and step.char == App.charKey
-      and not ns.Tasks.isDone(step, s.obs, App.global.overrides, s.latched) then
-      return true
-    end
-  end
-  return false
-end
-
 App:OnEnableDo(function(app)
   hooksecurefunc("SendMail", onSendMail)
   hooksecurefunc("TakeInboxItem", recordTaken)
@@ -148,8 +162,8 @@ App:OnEnableDo(function(app)
   app:SafeRegister(Mail, "MAIL_SHOW", function()
     app.atMailbox = true
     app:Refresh()
-    if app.ShowTaskList and hasPendingMailSteps() then app:ShowTaskList() end
   end)
+  app:SafeRegister(Mail, "MAIL_INBOX_UPDATE", reconcileBought)
   app:SafeRegister(Mail, "MAIL_CLOSED", function()
     app.atMailbox = false
     app:Refresh()

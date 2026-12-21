@@ -37,7 +37,7 @@ describe("DB", function()
 
   it("profile defaults", function()
     local d = ns.DB.PROFILE_DEFAULTS
-    assert.equal("auto", d.priceSource); assert.equal(5, d.priceGuardPct); assert.is_false(d.confirmNeedsClick); assert.is_true(d.showChangelog)
+    assert.equal("auto", d.priceSource); assert.equal("dbmarket", d.tsmPrice); assert.equal(5, d.priceGuardPct); assert.is_false(d.confirmNeedsClick); assert.is_true(d.showChangelog)
     assert.same({ angle = 225, hide = false }, d.minimap)
   end)
 
@@ -90,6 +90,7 @@ describe("DB", function()
       plan.steps = { { id = "mail:Xandai->Alt-R:5", kind = "mail", char = old, from = old, to = "Alt-R",
                        after = { "buy:Xandai-:5" } } }
       plan.rootStep = "craft:Xandai-:100"
+      plan.buyers = { [5] = old, [6] = "Alt-R" }
       ns.Obs.addSent(g.obs, old, "Alt-R", 5, 3)
       ns.Obs.addSent(g.obs, "Alt-R", old, 6, 1)
       ns.Obs.addReceived(g.obs, old, "Alt-R", 6, 1)
@@ -114,6 +115,7 @@ describe("DB", function()
       assert.same({ id = "mail:Xandai-R>Alt-R:5", kind = "mail", char = new, from = new, to = "Alt-R",
                     after = { "buy:Xandai-R:5" } }, plan.steps[1])
       assert.equal("craft:Xandai-R:100", plan.rootStep)
+      assert.same({ [5] = new, [6] = "Alt-R" }, plan.buyers)
       assert.equal(3, g.obs.sent[new]["Alt-R"][5]); assert.equal(1, g.obs.sent["Alt-R"][new][6])
       assert.equal(1, g.obs.received[new]["Alt-R"][6]); assert.equal(3, g.obs.received["Alt-R"][new][5])
       assert.equal(4, g.obs.crafted[new][100])

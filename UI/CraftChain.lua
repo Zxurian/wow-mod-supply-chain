@@ -1,5 +1,5 @@
 -- Chain tab of the Supply Chain window: the reagent tree for the recipe selected
--- in the profession window, the Cheapest Build List, the profit panel and "Add to
+-- in the profession window, the Cheapest Build List, the cost panel and "Add to
 -- Task List". Click a Buy or Craft cost to choose it for that line (the chosen one
 -- has a gold box; the cheaper one is green).
 local _, ns = ...
@@ -11,18 +11,19 @@ local ROW = 20
 local INDENT = 14
 
 -- Reagent tree columns (x from the content's left edge, widths).
+-- Both tables end at the content's right edge (770), in line with the cost values.
 local COL = {
-  name = { x = 4, w = 280 }, need = { x = 288, w = 70 }, buy = { x = 366, w = 96 },
-  craft = { x = 470, w = 96 }, crafter = { x = 578, w = 92 },
+  name = { x = 4, w = 380 }, need = { x = 388, w = 70 }, buy = { x = 466, w = 96 },
+  craft = { x = 570, w = 96 }, crafter = { x = 678, w = 92 },
 }
 -- Cheapest Build List columns.
 local BUILD = {
-  item = { x = 4, w = 250 }, need = { x = 258, w = 50 }, have = { x = 312, w = 50 }, toBuy = { x = 366, w = 60 },
-  source = { x = 432, w = 66 }, each = { x = 502, w = 78 }, total = { x = 584, w = 84 },
+  item = { x = 4, w = 350 }, need = { x = 358, w = 50 }, have = { x = 412, w = 50 }, toBuy = { x = 466, w = 60 },
+  source = { x = 532, w = 66 }, each = { x = 602, w = 78 }, total = { x = 684, w = 84 },
 }
 
 local MARKERS = {
-  loop = "loop", depth = "depth limit", noprice = "no price — scrape at AH", guildie = "guildie can craft",
+  loop = "loop", depth = "depth limit", noprice = "no price — Get Latest Prices at the AH", guildie = "guildie can craft",
 }
 local SELECTED = { 1, 0.82, 0, 0.18 }
 
@@ -56,6 +57,12 @@ local function heading(c, col, text, justify)
   c:Text(col.x, c.y, col.w, text, { font = GameFontNormalSmall, justify = justify or "RIGHT" })
 end
 
+-- Hover text for what buying qty costs: where the price is from, and its age.
+function CraftChain:buyTip(itemID, qty)
+  if not self.source then return nil end
+  return ns.ChainView.priceTip(self.source(itemID, qty), self.priceSource, Kit.Age)
+end
+
 -- One Buy or Craft cost cell. kind: "buy"|"craft".
 function CraftChain:costCell(c, y, row, kind, cost, opts)
   local col = COL[kind]
@@ -68,8 +75,10 @@ function CraftChain:costCell(c, y, row, kind, cost, opts)
   local text = Kit.Money(cost, numColor)
   if opts.approx then text = "~" .. text end   -- an AH estimate, not a recent scrape
   if opts.selected then c:Box(col.x + 4, y, col.w - 2, ROW - 1, unpack(SELECTED)) end
+  local tip = opts.tip
   if opts.choosable then
-    local tip = kind == "buy" and "Click to buy this" or "Click to craft this"
+    local action = kind == "buy" and "Click to buy this" or "Click to craft this"
+    tip = tip and (tip .. "\n" .. action) or action
     local b = c:Link(col.x, y + 2, col.w, text, function()
       self.state.choices[row.path] = kind
       Window:redraw()
@@ -77,7 +86,7 @@ function CraftChain:costCell(c, y, row, kind, cost, opts)
     b.ccChoicePath, b.ccChoice = row.path, kind
     b.ccSelected, b.ccCheaper = opts.selected and true or false, opts.cheaper and true or false
   else
-    c:Text(col.x, y + 2, col.w, text, { justify = "RIGHT" })
+    c:Link(col.x, y + 2, col.w, text, nil, tip, "RIGHT")
   end
 end
 
@@ -132,11 +141,13 @@ function CraftChain:drawRow(c, row, byPath, index)
   if idle then choice, cheaper = nil, nil end
   self:costCell(c, y, row, "buy", node.buyCost, {
     cheaper = cheaper == "buy" and node.buyCost ~= nil, selected = choice == "buy", choosable = choosable,
-    approx = self.approx and self.approx(node.itemID, node.needed) })
+    approx = self.approx and self.approx(node.itemID, node.needed),
+    tip = self:buyTip(node.itemID, node.needed) })
   if node.recipeID then
     self:costCell(c, y, row, "craft", node.craftCost, {
       cheaper = craftable and cheaper == "craft" and node.craftCost ~= nil,
-      selected = choice == "craft" and craftable, choosable = choosable })
+      selected = choice == "craft" and craftable, choosable = choosable,
+      tip = "Craft: the cheapest way to make it, buying or crafting each reagent" })
   end
 
   local showCrafter = not isRoot and node.recipeID and node.choice == "craft" and node.crafter
@@ -158,7 +169,7 @@ function CraftChain:drawRow(c, row, byPath, index)
 end
 
 -- The Cheapest Build List: what to buy for this chain, as a table.
-local function drawBuildList(c, build, leftovers)
+local function drawBuildList(c, build, leftovers, tipFor)
   c:Header("Cheapest Build List")
   if #build.rows == 0 then
     c:Text(8, c.y, c.width - 16, Kit.GREY .. "Nothing to buy — everything is crafted from what you have.|r")
@@ -180,9 +191,10 @@ local function drawBuildList(c, build, leftovers)
       local from = r.source == "vendor" and "Vendor" or (r.source == "ah" and "AH" or (Kit.ORANGE .. "?|r"))
       c:Text(BUILD.source.x, y + 2, BUILD.source.w, from, { justify = "RIGHT" })
       local approx = r.approx and "~" or ""
-      c:Text(BUILD.each.x, y + 2, BUILD.each.w, approx .. Kit.Money(r.unit), { justify = "RIGHT" })
-      c:Text(BUILD.total.x, y + 2, BUILD.total.w, r.toBuy > 0 and (approx .. Kit.Money(r.cost)) or (Kit.GREY .. "—|r"),
-             { justify = "RIGHT" })
+      local tip = tipFor(r.itemID, r.toBuy > 0 and r.toBuy or r.quantity)
+      c:Link(BUILD.each.x, y + 2, BUILD.each.w, approx .. Kit.Money(r.unit), nil, tip, "RIGHT")
+      c:Link(BUILD.total.x, y + 2, BUILD.total.w, r.toBuy > 0 and (approx .. Kit.Money(r.cost)) or (Kit.GREY .. "—|r"),
+             nil, tip, "RIGHT")
       c.y = c.y + ROW
     end
     c:Divider(c.y + 1)
@@ -203,38 +215,29 @@ local function drawBuildList(c, build, leftovers)
   end
 end
 
--- Label left, value right (the profit panel).
+-- Label left, value right (the cost panel).
 local function pair(c, label, value, opts)
   opts = opts or {}
   local font = opts.font or GameFontHighlight
   local h = opts.height or 18
-  c:Text(24, c.y, 300, label, { font = font, height = h })
+  if opts.tip then
+    c:Link(24, c.y, 300, label, nil, opts.tip, nil, { font = font, height = h })
+  else
+    c:Text(24, c.y, 300, label, { font = font, height = h })
+  end
   c:Text(c.width - 330, c.y, 300, value, { font = font, justify = "RIGHT", height = h })
   c.y = c.y + h + 2
 end
 
-local function drawProfit(c, profit, sell)
-  c:Header("Profit")
-  pair(c, "Base crafting cost", Kit.Money(profit.baseCost))
-  pair(c, "Full chain cost", Kit.Money(profit.fullChainCost))
+local function drawCost(c, profit)
+  c:Header("Cost")
+  pair(c, "First level cost", Kit.Money(profit.baseCost), { tip =
+    "What it costs to craft this if you buy every reagent the recipe itself needs, crafting none of them." })
+  pair(c, "Full chain cost", Kit.Money(profit.fullChainCost), { tip =
+    "Walks the whole craft chain and, for every reagent at every level, takes the cheaper of buying it or crafting it, everything considered." })
   local saved = Kit.Money(profit.saved)
   if profit.saved and profit.saved > 0 then saved = Kit.GREEN .. "+|r" .. Kit.Money(profit.saved, Kit.GREEN) end
   pair(c, "Saved by crafting", saved)
-  local source = sell.source == "adapter" and ns.PriceSources.resolve(App.profile.priceSource, _G) or sell.source
-  local meta = {}
-  if source then meta[#meta + 1] = source end
-  if sell.age then meta[#meta + 1] = Kit.Age(sell.age) .. " old" end
-  local metaText = #meta > 0 and (Kit.GREY .. " (" .. table.concat(meta, ", ") .. ")|r") or ""
-  pair(c, "AH sell price" .. metaText, Kit.Money(sell.unit) .. Kit.GREY .. " each|r")
-  pair(c, "AH sell total (" .. profit.quantityMade .. ")", Kit.Money(profit.sellTotal))
-  c.y = c.y + 2
-  c:Divider(c.y)
-  c.y = c.y + 4
-  local value = Kit.Money(profit.profit)
-  if profit.profit ~= nil then value = Kit.Money(profit.profit, profit.profit >= 0 and Kit.GREEN or Kit.RED) end
-  pair(c, "Profit", value, { font = GameFontNormalLarge, height = 22 })
-  c:Text(c.width - 330, c.y - 2, 300, Kit.GREY .. "after 5% AH cut|r", { font = GameFontDisableSmall, justify = "RIGHT" })
-  c.y = c.y + 18
 end
 
 function CraftChain:render(c, win)
@@ -272,13 +275,15 @@ function CraftChain:render(c, win)
 
   self.unclaimed = {}
   self.approx = chain.approx
+  self.source = chain.source
+  self.priceSource = ns.PriceSources.describe(ns.PriceSources.resolve(App.profile.priceSource, _G), App.profile)
   for id, n in pairs(chain.inventory or {}) do self.unclaimed[id] = n end
   local byPath = nodeIndex(result.market, {})
   local rows = ns.ChainView.rows(result, S.expanded, function(id) return App:NameOf(id) end)
   for i, row in ipairs(rows) do self:drawRow(c, row, byPath, i) end
 
-  drawBuildList(c, chain.build, result.leftovers)
-  drawProfit(c, chain.profit, chain.sell)
+  drawBuildList(c, chain.build, result.leftovers, function(id, qty) return self:buyTip(id, qty) end)
+  drawCost(c, chain.profit)
 end
 
 Window.views[Window.TAB_CHAIN] = CraftChain
@@ -301,7 +306,8 @@ App:OnEnableDo(function(app)
     local S = CraftChain.state
     S.choices, S.crafterChoices, S.expanded = {}, {}, {}
     -- Another recipe picked: an open window goes back to the Chain tab to show it.
-    if Window.frame and Window.frame:IsShown() and Window.tab ~= Window.TAB_CHAIN then
+    if Window.frame and Window.frame:IsShown() and Window.tab ~= Window.TAB_CHAIN
+       and GetTime() >= (Window.keepTabUntil or 0) then
       Window.tab = Window.TAB_CHAIN
       PanelTemplates_SetTab(Window.frame, Window.tab)
     end

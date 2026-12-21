@@ -1,5 +1,5 @@
 -- The Options panel as an AceConfig options table. Pure Lua: no WoW API calls;
--- api = { env, realm, showChangelog = fn, onChange = fn|nil }.
+-- api = { env, realm, showChangelog = fn, showWelcome = fn, onChange = fn|nil }.
 local _, ns = ...
 
 local OptionsTable = {}
@@ -8,7 +8,7 @@ ns.OptionsTable = OptionsTable
 local GREY = "|cff888888"
 
 local SOURCE_LABELS = { TSM = "TradeSkillMaster", Auctionator = "Auctionator", Auctioneer = "Auctioneer",
-                        Builtin = "Built-in (scrapes and your own AH searches)" }
+                        Builtin = "Built-in (Get Latest Prices and your own AH searches)" }
 
 local function sortedKeys(t)
   local out = {}
@@ -84,6 +84,11 @@ function OptionsTable.build(global, profile, api)
   sourceValues.auto = "Automatic (" .. (SOURCE_LABELS[detected[1]] or detected[1]) .. ")"
   for _, name in ipairs(detected) do sourceValues[name] = SOURCE_LABELS[name] or name end
 
+  local tsmValues = {}
+  for i, p in ipairs(ns.PriceSources.TSM_PRICES) do
+    tsmValues[p[1]] = p[2] .. " (" .. p[1] .. ")"
+  end
+
   return {
     type = "group", name = "Supply Chain",
     args = {
@@ -96,13 +101,21 @@ function OptionsTable.build(global, profile, api)
         args = guildies,
       },
       priceSource = {
-        type = "select", order = 3, name = "Price source", values = sourceValues,
+        type = "select", order = 3, name = "Price source", values = sourceValues, width = "double",
         get = function() return profile.priceSource end,
         set = function(_, v) profile.priceSource = v; changed() end,
       },
+      tsmPrice = {
+        type = "select", order = 3.5, name = "TSM price", width = "double",
+        desc = "Which TSM value prices an item when there's no direct AH scan from the last 15 minutes.",
+        values = tsmValues,
+        hidden = function() return ns.PriceSources.resolve(profile.priceSource, api.env) ~= "TSM" end,
+        get = function() return profile.tsmPrice end,
+        set = function(_, v) profile.tsmPrice = v; changed() end,
+      },
       priceGuardPct = {
         type = "range", order = 4, name = "Price guard %", min = 0, max = 100, step = 1,
-        desc = "Stop and ask before buying when the live price is more than this % above the scraped (or known vendor) price.",
+        desc = "Stop and ask before buying when the live price is more than this % above the earlier price (from Get Latest Prices, or what the vendor charged before).",
         get = function() return profile.priceGuardPct end,
         set = function(_, v) profile.priceGuardPct = v; changed() end,
       },
@@ -119,6 +132,10 @@ function OptionsTable.build(global, profile, api)
       changelog = {
         type = "execute", order = 7, name = "Changelog",
         func = function() api.showChangelog() end,
+      },
+      welcome = {
+        type = "execute", order = 7.5, name = "Show welcome window",
+        func = function() api.showWelcome() end,
       },
       resetWindow = {
         type = "execute", order = 8, name = "Reset window position",

@@ -1,2 +1,3 @@
-## [0.7.2] - 2026-12-13
-- The in-game changelog (on login after an update, and the Changelog button in Settings) shows only the newest version's changes.
+## [0.11.5] - 2026-12-21
+### Task alert
+- Drag the alert icon to put it wherever you like; it stays there. Right-click it to put it back by the minimap.

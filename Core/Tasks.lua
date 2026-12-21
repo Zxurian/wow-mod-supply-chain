@@ -51,7 +51,8 @@ function Tasks.sort(list)
 end
 
 -- planned: Planner.solveAll result (usually one plan); ctx: Session.context.
--- step.plans holds plan.id (plan.recipeID when the plan has no id).
+-- step.plans holds plan.id (plan.recipeID when the plan has no id). An item is bought
+-- by plan.buyers[itemID] when set (then mailed on), else by the plan's owner.
 function Tasks.generate(planned, ctx)
   local list, byId = {}, {}
   local guildies = ctx.guildies or {}
@@ -93,16 +94,18 @@ function Tasks.generate(planned, ctx)
   local spare = {}
 
   -- Returns the ids of the steps after which holder has the node's items.
-  local function walk(node, holder, owner, planID, parent)
+  -- buyers = plan.buyers: { [itemID] = charKey } who buys an item (default: the owner).
+  local function walk(node, holder, owner, planID, parent, buyers)
     local item = node.itemID
     if node.choice ~= "craft" then
-      local step = add("buy:" .. owner .. ":" .. item, { kind = "buy", char = owner, itemID = item },
+      local buyer = (buyers and buyers[item]) or owner
+      local step = add("buy:" .. buyer .. ":" .. item, { kind = "buy", char = buyer, itemID = item },
                        node.needed, nil, node.depth, PHASE_BUY, planID)
-      if parent and parent.crafter == owner and parent.crafts > 0 then
+      if parent and parent.crafter == buyer and parent.crafts > 0 then
         step.uses = step.uses or {}
         step.uses[parent.recipeID] = node.needed / parent.crafts
       end
-      local mail = deliver(owner, holder, item, node.needed, node.depth, PHASE_IN, planID, { step.id })
+      local mail = deliver(buyer, holder, item, node.needed, node.depth, PHASE_IN, planID, { step.id })
       return { mail or step.id }
     end
 
@@ -126,7 +129,7 @@ function Tasks.generate(planned, ctx)
     if (node.crafts or 0) > 0 then
       local crafter = node.crafter
       local inputs = {}
-      for _, c in ipairs(node.children or {}) do union(inputs, walk(c, crafter, owner, planID, node)) end
+      for _, c in ipairs(node.children or {}) do union(inputs, walk(c, crafter, owner, planID, node, buyers)) end
       local made
       if not guildies[crafter] then
         local craft = add("craft:" .. crafter .. ":" .. node.recipeID,
@@ -152,7 +155,7 @@ function Tasks.generate(planned, ctx)
 
   for _, s in ipairs(planned.solved or {}) do
     local owner = s.plan.owner or ctx.current
-    walk(s.result.actual, owner, owner, s.plan.id or s.plan.recipeID)
+    walk(s.result.actual, owner, owner, s.plan.id or s.plan.recipeID, nil, s.plan.buyers)
   end
   return Tasks.sort(list)
 end
@@ -234,17 +237,58 @@ function Tasks.progress(step, obs)
   return have, done, target
 end
 
+-- How far a step has got for deciding whether it has started: a buy step counts only
+-- items already mailed on or crafted with (items in the bags may be leftovers, or
+-- another work order's); other steps use progress.
+function Tasks.started(step, obs)
+  if step.kind ~= "buy" then return (Tasks.progress(step, obs)) end
+  obs = obs or {}
+  local n = 0
+  for _, byItem in pairs((obs.sent and obs.sent[step.char]) or {}) do n = n + (byItem[step.itemID] or 0) end
+  for recipeID, perCraft in pairs(step.uses or {}) do n = n + get(obs.crafted, step.char, recipeID) * perCraft end
+  return math.floor(n)
+end
+
 -- How many of the step's item its character has in the bank (as last seen).
 function Tasks.inBank(step, obs)
   if step.itemID == nil then return 0 end
   return get(obs and obs.bank, step.char, step.itemID)
 end
 
+-- How many of the step's item its character bought at the Auction House and has not
+-- yet taken from the mailbox.
+function Tasks.inMailbox(step, obs)
+  if step.itemID == nil then return 0 end
+  return get(obs and obs.mailbox, step.char, step.itemID)
+end
+
 -- What a buy step still has to buy: its quantity less what is in the bags (or
--- already passed on / used) and in the bank. Bank items only need fetching.
+-- already passed on / used), in the bank and bought (waiting in the mailbox). Bank and
+-- mailbox items only need fetching.
 function Tasks.toBuy(step, obs)
   local have = Tasks.progress(step, obs)
-  return math.max(0, step.quantity - have - Tasks.inBank(step, obs))
+  return math.max(0, step.quantity - have - Tasks.inBank(step, obs) - Tasks.inMailbox(step, obs))
+end
+
+-- Where an open buy step's items come from: { { kind = "bank", n }, { kind = "mailbox", n }
+-- (bought, waiting in the mail), { kind = "buy", n,
+-- source = "vendor"|"ah"|nil, vendor, zone } }, a part omitted when it is 0. where =
+-- { source, vendor, zone } says where the buying is cheapest. Empty for other kinds or a met step.
+function Tasks.sources(step, obs, where)
+  local out = {}
+  if step.kind ~= "buy" then return out end
+  local have, done, target = Tasks.progress(step, obs)
+  if done then return out end
+  local bank = math.min(Tasks.inBank(step, obs), (target or step.quantity) - have)
+  if bank > 0 then out[#out + 1] = { kind = "bank", n = bank } end
+  local mailbox = math.min(Tasks.inMailbox(step, obs), (target or step.quantity) - have - bank)
+  if mailbox > 0 then out[#out + 1] = { kind = "mailbox", n = mailbox } end
+  local n = Tasks.toBuy(step, obs)
+  if n > 0 then
+    where = where or {}
+    out[#out + 1] = { kind = "buy", n = n, source = where.source, vendor = where.vendor, zone = where.zone }
+  end
+  return out
 end
 
 -- latched = { [stepID] = true }: steps met once stay ticked (crafting uses up their

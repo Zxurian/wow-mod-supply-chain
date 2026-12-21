@@ -1,6 +1,6 @@
 -- Shopping List tab of the Supply Chain window: what the Task List's buy steps
--- still need (items in the bank count as had). Also our own "Shopping List" buttons
--- under the profession window and the Auction House.
+-- still need (items in the bank count as had). Nothing is added to the profession or
+-- Auction House windows: the list opens itself at the AH and at merchants.
 local _, ns = ...
 local App = ns.App
 local Kit = ns.Kit
@@ -17,16 +17,26 @@ ns.ShoppingWindow = ShoppingWindow
 local function itemRow(c, row, note, index, grey)
   if index % 2 == 0 then c:Stripe(c.y, ROW) end
   local y = c.y
-  c:Icon(6, y + 3, 26, row.itemID)
+  local search = App.ah.open and function() App:SearchAH(row.itemID) end or nil
+  c:Icon(6, y + 3, 26, row.itemID, search)
   local name = Kit.ItemName(row.itemID)
   local qty = grey and row.need or row.toBuy
   local title = grey and (Kit.GREY .. name .. "|r") or name
-  c:Text(40, y + 2, 230, title, { font = GameFontHighlight })
+  if search then
+    c:Link(40, y + 2, 230, title, search, "Click to search the Auction House for this", "LEFT",
+           { font = GameFontHighlight })
+  else
+    c:Text(40, y + 2, 230, title, { font = GameFontHighlight })
+  end
   c:Text(270, y + 2, 50, (grey and Kit.GREY or "") .. qty .. (grey and "|r" or ""), { justify = "RIGHT" })
   if not grey then
     local cost = Kit.Money(row.cost)
     if row.approx then cost = "~" .. cost end
     c:Text(CONTENT_WIDTH - 100, y + 2, 96, cost, { justify = "RIGHT", font = GameFontHighlight })
+  elseif (row.bought or 0) > 0 then
+    c:Text(CONTENT_WIDTH - 100, y + 2, 96, Kit.YELLOW .. "In mailbox|r", { justify = "RIGHT" })
+  else
+    c:Text(CONTENT_WIDTH - 100, y + 2, 96, Kit.GREEN .. "Have|r", { justify = "RIGHT" })
   end
   -- At a merchant who sells it: buy what is missing in one click.
   if not grey and row.toBuy > 0 and App.merchantItems and App.merchantItems[row.itemID]
@@ -40,15 +50,29 @@ local function itemRow(c, row, note, index, grey)
   c.y = c.y + ROW
 end
 
+-- Bought at the Auction House but not yet taken from the mail.
+local function boughtNote(row)
+  return Kit.YELLOW .. row.bought .. " bought, in the mailbox|r"
+end
+
+-- A Done row: what was bought (still in the mailbox) apart from what you have.
+local function doneNote(row)
+  local parts = {}
+  if (row.bought or 0) > 0 then parts[#parts + 1] = boughtNote(row) end
+  if row.have > 0 then parts[#parts + 1] = Kit.GREY .. "have " .. row.have .. "|r" end
+  return table.concat(parts, "   ")
+end
+
 local function ahNote(row)
   local parts = {}
   if row.cost == nil then
-    parts[#parts + 1] = Kit.ORANGE .. "no price — scrape at AH|r"
+    parts[#parts + 1] = Kit.ORANGE .. "no price — Get Latest Prices at the AH|r"
   else
     parts[#parts + 1] = (row.approx and (Kit.GREY .. "~|r") or "") .. Kit.Money(row.unitPrice, Kit.GREY)
       .. Kit.GREY .. " each|r"
   end
   if row.have > 0 then parts[#parts + 1] = Kit.GREY .. "need " .. row.need .. ", have " .. row.have .. "|r" end
+  if (row.bought or 0) > 0 then parts[#parts + 1] = boughtNote(row) end
   if row.short then parts[#parts + 1] = Kit.ORANGE .. "short: not enough listed|r" end
   if row.ageSeconds and row.ageSeconds > STALE_SECONDS then
     parts[#parts + 1] = Kit.GREY .. "stale (" .. Kit.Age(row.ageSeconds) .. ")|r"
@@ -60,18 +84,24 @@ local function vendorNote(row)
   local parts = { Kit.GREY .. (row.vendor or "?") .. ", " .. (row.zone or "?") .. "|r" }
   if row.lot and row.lot > 1 then parts[#parts + 1] = Kit.GREY .. "sold in " .. row.lot .. "|r" end
   if row.have > 0 then parts[#parts + 1] = Kit.GREY .. "need " .. row.need .. ", have " .. row.have .. "|r" end
+  if (row.bought or 0) > 0 then parts[#parts + 1] = boughtNote(row) end
   return table.concat(parts, "   ")
 end
 
--- At the Auction House: Scrape (and, Task 6, Buy next) on a row at the top, then
--- what the last scrape changed.
+-- At the Auction House: Get Latest Prices (and, Task 6, Buy next) on a row at the top, then
+-- what the last search changed.
+local PRICES_TIP = "Get Latest Prices\n"
+  .. "Searches the Auction House for every item in this character's work orders (and anything others' work orders have it buy) and saves what is listed, at what price.\n"
+  .. "Your work orders are then re-priced: anything now cheaper to buy than to craft (or the other way round) switches.\n"
+  .. "This is Supply Chain's own search. It does not run or read a TSM, Auctionator or Auctioneer scan."
+
 local function auctionBar(c)
   local ah = App.ah
   if not (ah and ah.open) then return end
   c.y = c.y + 6
   local run = ah.run
-  local label = run and ("Scraping " .. run.done .. "/" .. #run.items .. "…") or "Scrape Auction House"
-  local b = c:Button(8, c.y, 170, 22, label, function() App:ScrapeList() end)
+  local label = run and ("Getting prices " .. run.done .. "/" .. #run.items .. "…") or "Get Latest Prices"
+  local b = c:Button(8, c.y, 170, 22, label, function() App:ScrapeList() end, PRICES_TIP)
   if run then b:Disable() end
 
   -- Buy next: what one click does now.
@@ -109,12 +139,12 @@ local function auctionBar(c)
   local p = ah.prompt
   if p then
     c:Text(8, c.y, CONTENT_WIDTH - 16, Kit.ORANGE .. Kit.ItemName(p.itemID) .. ": " .. ns.Money.format(p.total)
-      .. " is " .. (p.overPct or 0) .. "% above the scraped " .. ns.Money.format(p.baseline) .. "|r",
+      .. " is " .. (p.overPct or 0) .. "% above the earlier price of " .. ns.Money.format(p.baseline) .. "|r",
       { font = GameFontHighlight })
     c.y = c.y + 18
     c:Button(8, c.y, 110, 22, "Buy anyway", function() App:GuardAnswer("buy") end)
     c:Button(122, c.y, 80, 22, "Skip", function() App:GuardAnswer("skip") end)
-    c:Button(206, c.y, 90, 22, "Rescrape", function() App:GuardAnswer("rescrape") end)
+    c:Button(206, c.y, 90, 22, "Check again", function() App:GuardAnswer("rescrape") end)
     c.y = c.y + 28
   end
   for _, line in ipairs(ah.note or {}) do
@@ -155,6 +185,16 @@ function ShoppingWindow:render(c, win)
 
   if empty then
     c.y = c.y + 8
+    if #list.others > 0 then
+      c:Text(8, c.y, CONTENT_WIDTH - 16, "Nothing to buy on " .. App.charKey .. ".", { font = GameFontHighlight })
+      c.y = c.y + 20
+      for _, o in ipairs(list.others) do
+        c:Text(8, c.y, CONTENT_WIDTH - 16,
+               o.char .. " has " .. o.items .. (o.items == 1 and " item" or " items") .. " to buy.")
+        c.y = c.y + 18
+      end
+      return
+    end
     c:Text(8, c.y, CONTENT_WIDTH - 16, "Nothing to buy. Add a recipe to the Task List from the Chain tab.",
            { font = GameFontHighlight })
     c.y = c.y + 20
@@ -171,7 +211,7 @@ function ShoppingWindow:render(c, win)
 
   if #list.done > 0 then
     c:Header("Done")
-    for i, row in ipairs(list.done) do itemRow(c, row, Kit.GREY .. "have " .. row.have .. "|r", i, true) end
+    for i, row in ipairs(list.done) do itemRow(c, row, doneNote(row), i, true) end
   end
 
   local ah = (list.ahApprox and "~" or "") .. Kit.Money(list.ahTotal)
@@ -181,26 +221,6 @@ end
 
 Window.views[Window.TAB_SHOPPING] = ShoppingWindow
 
--- Our own button under the profession window; it only opens the list. (Nothing is
--- added to the Auction House window: the list opens itself there.)
-local professionButton
-local function ensureButtons()
-  if professionButton or not ProfessionsFrame then return end
-  local b = CreateFrame("Button", nil, ProfessionsFrame, "UIPanelButtonTemplate")
-  b:SetText("Shopping List")
-  b:SetSize(120, 22)
-  b:SetPoint("TOPRIGHT", ProfessionsFrame, "BOTTOMRIGHT", 0, -2)
-  b:SetScript("OnClick", function() App:ShowMain(Window.TAB_SHOPPING) end)
-  professionButton = b
-end
-
 App:OnEnableDo(function(app)
-  local events = {}
-  LibStub("AceEvent-3.0"):Embed(events)
-  ensureButtons()
-  app:SafeRegister(events, "ADDON_LOADED", function(_, name)
-    if name == "Blizzard_Professions" then ensureButtons() end
-  end)
-  app:SafeRegister(events, "TRADE_SKILL_SHOW", ensureButtons)
   app.ShowShoppingList = function() app:ShowMain(Window.TAB_SHOPPING) end
 end)

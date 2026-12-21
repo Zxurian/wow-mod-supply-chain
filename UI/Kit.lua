@@ -7,6 +7,7 @@ local App = ns.App
 local Kit = {}
 ns.Kit = Kit
 
+Kit.ICON = "Interface\\Icons\\Creatureportrait_blackrock_chainsofwoe"   -- Supply Chain's icon everywhere (also ## IconTexture in the TOC)
 Kit.GREEN = "|cff20ff20"
 Kit.RED = "|cffff4040"
 Kit.GREY = "|cff888888"
@@ -63,7 +64,8 @@ local function setTitle(f, title)
   end
 end
 
--- A standard game window (title bar, close button, inset). opts = { movable, escape }.
+-- A standard game window (title bar, close button, inset). opts = { movable, escape, strata }:
+-- strata puts the window in a higher layer, so it stays above windows in the default one.
 function Kit.Window(name, title, width, height, opts)
   opts = opts or {}
   local f = CreateFrame("Frame", name, UIParent, "ButtonFrameTemplate")
@@ -71,6 +73,7 @@ function Kit.Window(name, title, width, height, opts)
   setTitle(f, title)
   f:SetSize(width, height)
   f:SetPoint("CENTER")
+  if opts.strata then f:SetFrameStrata(opts.strata) end
   f:SetToplevel(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
@@ -194,6 +197,30 @@ function Kit.Spinner(parent, name, initial, onChange)
   return box
 end
 
+-- Lets the player pick one of options (strings) for anchor: a context menu with a title
+-- and one radio per option where the client has MenuUtil, else (cycling, like the
+-- Chain tab's crafter cell) the option after current. onPick(option) is called with the pick.
+function Kit.Choose(anchor, title, options, current, onPick)
+  if MenuUtil and MenuUtil.CreateContextMenu then
+    MenuUtil.CreateContextMenu(anchor, function(_, root)
+      root:CreateTitle(title)
+      for _, option in ipairs(options) do
+        root:CreateRadio(option, function(v) return v == current end, function(v)
+          onPick(v)
+          return MenuResponse and MenuResponse.Close
+        end, option)
+      end
+    end)
+    return
+  end
+  if #options == 0 then return end
+  local pick = options[1]
+  for i, option in ipairs(options) do
+    if option == current then pick = options[i % #options + 1] end
+  end
+  onPick(pick)
+end
+
 --------------------------------------------------------------------------------
 -- Canvas: pooled rows of text, icons and buttons laid out top to bottom.
 --------------------------------------------------------------------------------
@@ -249,7 +276,7 @@ function Canvas:Text(x, y, width, text, opts)
 end
 
 -- Item icon with the item tooltip on hover.
-function Canvas:Icon(x, y, size, itemID)
+function Canvas:Icon(x, y, size, itemID, onClick)
   local b = self:acquire("icon", function()
     local f = CreateFrame("Button", nil, self.content)
     f.icon = f:CreateTexture(nil, "ARTWORK")
@@ -265,6 +292,7 @@ function Canvas:Icon(x, y, size, itemID)
     return f
   end)
   b.itemID = itemID
+  b:SetScript("OnClick", onClick)   -- icons are pooled: always reset
   b:SetSize(size, size)
   b:SetPoint("TOPLEFT", self.content, "TOPLEFT", x, -y)
   b.icon:SetTexture(Kit.ItemIcon(itemID))
@@ -295,7 +323,7 @@ function Canvas:Arrow(x, y, expanded, onClick)
 end
 
 -- A standard red game button.
-function Canvas:Button(x, y, width, height, text, onClick)
+function Canvas:Button(x, y, width, height, text, onClick, tooltip)
   local b = self:acquire("button", function()
     return CreateFrame("Button", nil, self.content, "UIPanelButtonTemplate")
   end)
@@ -304,13 +332,25 @@ function Canvas:Button(x, y, width, height, text, onClick)
   b:SetText(text)
   b:Enable()
   b:SetScript("OnClick", onClick)
-  b:SetScript("OnEnter", nil)
-  b:SetScript("OnLeave", nil)
+  b.tip = tooltip
+  if tooltip then
+    b:SetMotionScriptsWhileDisabled(true)
+    b:SetScript("OnEnter", function(btn)
+      GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
+      GameTooltip:SetText(btn.tip)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  else
+    b:SetScript("OnEnter", nil)
+    b:SetScript("OnLeave", nil)
+  end
   return b
 end
 
 -- Clickable text (highlights on hover). justify: "LEFT" (default) or "RIGHT".
-function Canvas:Link(x, y, width, text, onClick, tooltip, justify)
+function Canvas:Link(x, y, width, text, onClick, tooltip, justify, opts)
+  opts = opts or {}
   local b = self:acquire("link", function()
     local f = CreateFrame("Button", nil, self.content)
     local fs = f:CreateFontString(nil, "OVERLAY")
@@ -322,8 +362,9 @@ function Canvas:Link(x, y, width, text, onClick, tooltip, justify)
     f:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     return f
   end)
+  b.label:SetFontObject(opts.font or GameFontHighlightSmall)   -- links are pooled: always reset
   b.label:SetJustifyH(justify or "LEFT")
-  b:SetSize(width, 16)
+  b:SetSize(width, opts.height or 16)
   b:SetPoint("TOPLEFT", self.content, "TOPLEFT", x, -y)
   b:SetText(text)
   b:SetScript("OnClick", onClick)

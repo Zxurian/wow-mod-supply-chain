@@ -8,9 +8,13 @@ local _, ns = ...
 local VendorDB = {}
 ns.VendorDB = VendorDB
 
+-- Stores the record; returns true when this vendor had none for the item, or its
+-- price or lot differ.
 function VendorDB.record(vendors, itemID, rec)
   vendors[itemID] = vendors[itemID] or {}
+  local old = vendors[itemID][rec.vendor]
   vendors[itemID][rec.vendor] = rec
+  return old == nil or old.price ~= rec.price or (old.lot or 1) ~= (rec.lot or 1)
 end
 
 local function serves(rec, faction)

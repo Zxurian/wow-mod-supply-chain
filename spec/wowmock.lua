@@ -52,17 +52,41 @@ end
 local function noop() end
 for _, name in ipairs({
   "SetAllPoints", "EnableMouse", "EnableMouseWheel", "SetMovable", "SetClampedToScreen", "StartMoving",
-  "StopMovingOrSizing", "SetFrameStrata", "SetFrameLevel", "SetToplevel", "Raise", "SetAlpha", "RegisterForClicks",
-  "RegisterForDrag", "SetHighlightTexture", "SetPushedTexture", "SetDisabledTexture", "SetFontObject",
-  "SetJustifyH", "SetJustifyV", "SetTextColor", "SetWordWrap", "SetNonSpaceWrap", "SetMaxLines", "SetTexCoord",
-  "SetVertexColor", "SetColorTexture", "SetRotation", "SetDesaturated", "SetBlendMode", "SetDrawLayer",
+  "StopMovingOrSizing", "SetToplevel", "Raise", "SetAlpha", "RegisterForClicks",
+  "RegisterForDrag", "SetHighlightTexture", "SetCheckedTexture", "SetPushedTexture", "SetDisabledTexture",
+  "SetJustifyH", "SetJustifyV", "SetTextColor", "SetWordWrap", "SetNonSpaceWrap", "SetMaxLines",
+  "SetColorTexture", "SetRotation", "SetDesaturated", "SetBlendMode", "SetDrawLayer",
   "SetAutoFocus", "SetNumeric", "SetMaxLetters", "SetCursorPosition", "ClearFocus", "SetFocus", "HighlightText",
   "SetTextInsets", "SetHitRectInsets", "SetNormalFontObject", "SetHighlightFontObject", "SetDisabledFontObject",
   "SetMotionScriptsWhileDisabled", "UpdateScrollChildRect", "SetVerticalScroll", "SetHorizontalScroll",
   "SetClipsChildren", "SetResizable", "SetIgnoreParentAlpha", "SetSnapToPixelGrid", "SetTexelSnappingBias",
-  "SetPortraitToAsset", "SetPortraitTextureRaw", "RegisterEvent", "UnregisterEvent", "SetScale",
+  "SetPortraitToAsset", "SetPortraitTextureRaw", "AddMaskTexture", "RegisterEvent", "UnregisterEvent",
 }) do Obj[name] = noop end
 
+-- Animation groups: record looping and whether they play (w:anim()).
+local function newAnim()
+  local a = {}
+  for _, n in ipairs({ "SetFromAlpha", "SetToAlpha", "SetDuration", "SetSmoothing", "SetScale",
+                       "SetScaleFrom", "SetScaleTo", "SetOrder", "SetStartDelay", "SetTarget", "SetChildKey" }) do a[n] = noop end
+  return a
+end
+function Obj:CreateAnimationGroup()
+  local g = { playing = false }
+  function g:SetLooping(l) self.looping = l end
+  function g:CreateAnimation(kind) local a = newAnim(); a.kind = kind; return a end
+  function g:Play() self.playing = true end
+  function g:Stop() self.playing = false end
+  function g:IsPlaying() return self.playing end
+  self.__anims = self.__anims or {}
+  table.insert(self.__anims, g)
+  return g
+end
+
+function Obj:SetFontObject(f) self.__font = f end
+function Obj:SetVertexColor(r, g, b, a) self.__vertex = { r, g, b, a } end
+function Obj:GetVertexColor() return unpack(self.__vertex or { 1, 1, 1, 1 }) end
+function Obj:SetFrameStrata(s) self.__strata = s end
+function Obj:GetFrameStrata() return self.__strata or "MEDIUM" end
 function Obj:SetSize(w, h) self.__w, self.__h = w, h end
 function Obj:SetWidth(w) self.__w = w end
 function Obj:SetHeight(h) self.__h = h end
@@ -75,9 +99,15 @@ function Obj:GetPoint(i) return unpack(self.__points[i or 1] or {}) end
 function Obj:GetNumPoints() return #self.__points end
 function Obj:GetCenter() return 100, 100 end
 function Obj:GetRight() return self.__right end
-function Obj:GetLeft() return 0 end
-function Obj:GetEffectiveScale() return 1 end
-function Obj:GetScale() return 1 end
+function Obj:GetLeft() return self.__left or 0 end
+function Obj:GetTop() return self.__top end
+function Obj:SetScale(sc) self.__scale = sc end
+function Obj:SetScale(s) self.__scale = s end
+function Obj:GetScale() return self.__scale or 1 end
+function Obj:GetEffectiveScale()
+  local parent = self.__parent
+  return (self.__scale or 1) * (parent and parent.GetEffectiveScale and parent:GetEffectiveScale() or 1)
+end
 function Obj:GetName() return self.__name end
 function Obj:GetParent() return self.__parent end
 function Obj:SetParent(p) self.__parent = p end
@@ -85,7 +115,12 @@ function Obj:GetObjectType() return self.__kind end
 function Obj:IsObjectType(t) return self.__kind == t end
 function Obj:GetChildren() return unpack(self.__children) end
 function Obj:GetRegions() return unpack(self.__regions) end
-function Obj:GetFrameLevel() return 1 end
+-- A frame's level: set explicitly, else one above its parent's (a top frame is 1).
+function Obj:SetFrameLevel(n) self.__level = n end
+function Obj:GetFrameLevel()
+  if self.__level then return self.__level end
+  return self.__parent and self.__parent.GetFrameLevel and (self.__parent:GetFrameLevel() + 1) or 1
+end
 function Obj:SetID(id) self.__id = id end
 function Obj:GetID() return self.__id or 0 end
 function Obj:IsMouseOver() return false end
@@ -121,10 +156,13 @@ function Obj:SetNumber(n) self.__text = tostring(n) end
 function Obj:HasFocus() return false end
 
 function Obj:SetTexture(t) self.__texture = t end
+function Obj:SetTexCoord(...) self.__texCoord = { ... } end
+function Obj:GetTexCoord() return unpack(self.__texCoord or { 0, 1, 0, 1 }) end
 function Obj:GetTexture() return self.__texture end
 function Obj:SetAtlas(a) self.__atlas = a; return true end
 function Obj:GetAtlas() return self.__atlas end
 function Obj:CreateTexture(name) return newObj(self.__world, "Texture", name, self) end
+function Obj:CreateMaskTexture(name) return newObj(self.__world, "MaskTexture", name, self) end
 function Obj:CreateFontString(name) return newObj(self.__world, "FontString", name, self) end
 function Obj:SetNormalTexture(t)
   self.__normal = self.__normal or newObj(self.__world, "Texture", nil, self)
@@ -170,13 +208,21 @@ function Obj:GetScrollChild() return self.__scrollChild end
 function Obj:GetVerticalScroll() return 0 end
 function Obj:GetVerticalScrollRange() return 0 end
 
-function Obj:SetScript(name, fn) self.__scripts[name] = fn; self.__hooks[name] = nil end
+function Obj:SetScript(name, fn)
+  if not self:HasScript(name) then   -- as the client: e.g. OnClick on a plain Frame
+    error(("Cannot assign script handler for '%s' (script type not supported by this object)"):format(name:lower()), 2)
+  end
+  self.__scripts[name] = fn; self.__hooks[name] = nil
+end
 function Obj:GetScript(name) return self.__scripts[name] end
 function Obj:HookScript(name, fn)
   self.__hooks[name] = self.__hooks[name] or {}
   table.insert(self.__hooks[name], fn)
 end
-function Obj:HasScript() return true end
+function Obj:HasScript(name)
+  if name == "OnClick" then return self.__kind == "Button" or self.__kind == "CheckButton" end
+  return true
+end
 function Obj:__run(name, ...)
   local fn = self.__scripts[name]
   if fn then fn(self, ...) end
@@ -200,17 +246,36 @@ local function applyTemplate(world, o, template)
       o.__fields = o.__fields or {}
       o.__fields.Inset = newObj(world, "Frame", nil, o)
       o.__fields.CloseButton = newObj(world, "Button", nil, o)
+      o.__fields.CloseButton:SetSize(32, 32)
+      -- Current clients draw it with the RedButton-Exit atlas; older ones (legacyClose)
+      -- with the UI-Panel-MinimizeButton file.
+      if world.legacyClose then
+        o.__fields.CloseButton:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+      else
+        o.__fields.CloseButton:GetNormalTexture():SetAtlas("RedButton-Exit")
+      end
       o.__fields.CloseButton:SetScript("OnClick", function() o:Hide() end)
+      -- The template's title-bar art and close button sit at fixed high levels.
+      o.__fields.CloseButton:SetFrameLevel(510)
       local tc = newObj(world, "Frame", nil, o)
       tc.__fields = { TitleText = newObj(world, "FontString", nil, tc) }
       o.__fields.TitleContainer = tc
       o.__fields.SetTitle = function(self, text) tc.__fields.TitleText:SetText(text) end
+    elseif t == "LargeSideTabButtonTemplate" then
+      o:SetSize(43, 55)
+      o.__fields = o.__fields or {}
+      o.__fields.Background = newObj(world, "Texture", nil, o)
+      o.__fields.Icon = newObj(world, "Texture", nil, o)
+      o.__fields.SelectedTexture = newObj(world, "Texture", nil, o)
+      o.__fields.SelectedTexture:Hide()
     elseif t == "ScrollFrameTemplate" or t == "UIPanelScrollFrameTemplate" then
       o.__fields = o.__fields or {}
       o.__fields.ScrollBar = newObj(world, "Frame", nil, o)
     elseif t == "UICheckButtonTemplate" then
       o.__fields = o.__fields or {}
       o.__fields.Text = newObj(world, "FontString", nil, o)
+      local checked = newObj(world, "Texture", nil, o)
+      o.__fields.GetCheckedTexture = function() return checked end
     elseif t == "UIPanelButtonTemplate" or t == "PanelTabButtonTemplate" or t == "InputBoxTemplate"
         or t == "BackdropTemplate" or t == "InsetFrameTemplate" or t == "UIPanelCloseButton" then
       -- no children the addon reads
@@ -282,7 +347,41 @@ local function makeLibs(world)
       world.blizOptions[name] = title
       return newObj(world, "Frame", nil, nil), title
     end,
-    Open = function(_, name) world.opened[#world.opened + 1] = "dialog:" .. name end,
+    -- Draws the options into an AceGUI container (the Options window's): records
+    -- "dialog:<name>" and the container in drawnInto[name].
+    drawnInto = {},
+    Open = function(self, name, container)
+      world.opened[#world.opened + 1] = "dialog:" .. name
+      self.drawnInto[name] = container
+      if container then container:ReleaseChildren(); container.drawn = (container.drawn or 0) + 1 end
+    end,
+  }
+  -- Registry: NotifyChange(name) fires "ConfigTableChange" to registered callbacks.
+  local regCallbacks = {}
+  libs["AceConfigRegistry-3.0"] = {
+    RegisterCallback = function(owner, event, fn) regCallbacks[#regCallbacks + 1] = { owner, event, fn } end,
+    NotifyChange = function(_, name)
+      for _, c in ipairs(regCallbacks) do
+        if c[2] == "ConfigTableChange" then c[3]("ConfigTableChange", name) end
+      end
+    end,
+  }
+  -- AceGUI: widget types, Create, containers (children, ReleaseChildren).
+  local widgetTypes = {}
+  libs["AceGUI-3.0"] = {
+    RegisterWidgetType = function(_, name, ctor, version) widgetTypes[name] = { ctor, version } end,
+    GetWidgetVersion = function(_, name) return widgetTypes[name] and widgetTypes[name][2] end,
+    RegisterAsContainer = function(_, widget)
+      widget.children = {}
+      widget.ReleaseChildren = function(self) self.children = {}; self.released = (self.released or 0) + 1 end
+      widget.AddChild = function(self, c) table.insert(self.children, c) end
+      return widget
+    end,
+    Create = function(_, name)
+      local w = assert(widgetTypes[name], "wowmock: no AceGUI widget " .. name)[1]()
+      if w.OnAcquire then w:OnAcquire() end
+      return w
+    end,
   }
   return libs
 end
@@ -299,9 +398,10 @@ function M.new(data)
   local w = setmetatable({ objects = {}, events = {}, messages = {}, timers = {}, slash = {}, chat = {},
                            options = {}, blizOptions = {}, opened = {}, registry = {}, hooks = {},
                            now = 1000, items = data.items or {}, bags = data.bags or {}, bank = data.bank or {},
-                           shift = false, atlases = data.atlases or {}, trade = nil, merchant = nil,
+                           shift = false, atlases = data.atlases or {}, legacyClose = data.legacyClose, trade = nil, merchant = nil,
                            mail = { send = {}, inbox = {} }, requested = {} }, World)
   local libs = makeLibs(w)
+  w.libs = libs
   local env = setmetatable({}, { __index = _G })
   w.env = env
   env._G = env
@@ -313,6 +413,7 @@ function M.new(data)
   -- Lua helpers WoW adds
   env.strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
   env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+  env.ReloadUI = function() w.reloads = (w.reloads or 0) + 1 end
   env.tinsert, env.tremove, env.format = table.insert, table.remove, string.format
   env.print = function(...)
     local parts = {}
@@ -338,11 +439,31 @@ function M.new(data)
     env.GameTooltip.__fields = env.GameTooltip.__fields or {}
     env.GameTooltip.__fields[m] = noop
   end
+  env.GameTooltip.SetText = function(_, text) w.tooltip = text; w.tooltipLines = {} end
+  env.GameTooltip.__fields.AddLine = function(_, text)
+    w.tooltipLines = w.tooltipLines or {}
+    table.insert(w.tooltipLines, text)
+  end
+  -- Context menus (Blizzard_Menu): the last one opened is w.menu = { owner, title,
+  -- radios = { { text, data, selected, pick() } } }.
+  env.MenuUtil = { CreateContextMenu = function(owner, generator)
+    local menu = { owner = owner, radios = {} }
+    local root = {}
+    function root:CreateTitle(text) menu.title = text end
+    function root:CreateRadio(text, isSelected, setSelected, data)
+      menu.radios[#menu.radios + 1] = { text = text, data = data, selected = isSelected(data) and true or false,
+                                        pick = function() return setSelected(data) end }
+    end
+    generator(owner, root)
+    w.menu = menu
+    return menu
+  end }
   env.UISpecialFrames = {}
   env.ButtonFrameTemplate_HidePortrait = noop
   env.PanelTemplates_SetNumTabs = function(frame, n) frame.numTabs = n end
   env.PanelTemplates_SetTab = function(frame, id) frame.selectedTab = id end
   env.PanelTemplates_TabResize = noop
+  env.PanelTemplates_DeselectTab = noop
   env.PanelTemplates_UpdateTabs = noop
   for _, f in ipairs({ "GameFontNormal", "GameFontNormalLarge", "GameFontHighlight", "GameFontHighlightSmall",
                        "GameFontNormalSmall", "GameFontDisable", "GameFontDisableSmall", "GameFontHighlightLarge",
@@ -350,7 +471,22 @@ function M.new(data)
                        "NumberFontNormal" }) do
     env[f] = f
   end
-  env.C_Texture = { GetAtlasInfo = function(name) return w.atlases[name] and {} or nil end }
+  -- Atlases: the red buttons of current clients (RedButtons sheet, 128x64) plus data.atlases.
+  local sheet = function(l, r, t, b)
+    return { file = 5262907, width = r - l, height = b - t,
+             leftTexCoord = l / 128, rightTexCoord = r / 128, topTexCoord = t / 64, bottomTexCoord = b / 64 }
+  end
+  local atlases = w.legacyClose and {} or {
+    ["redbutton-exit"] = sheet(21, 39, 43, 62),
+    ["redbutton-minicondense"] = sheet(81, 99, 1, 20),
+    ["redbutton-minicondense-pressed"] = sheet(61, 79, 43, 62),
+    ["redbutton-highlight"] = sheet(61, 79, 1, 20),
+  }
+  env.C_Texture = { GetAtlasInfo = function(name)
+    local a = w.atlases[name]
+    if a then return type(a) == "table" and a or {} end
+    return atlases[name:lower()]
+  end }
   env.GetCursorPosition = function() return 0, 0 end
   env.PlaySound = noop
   env.SOUNDKIT = { IG_MAINMENU_OPTION_CHECKBOX_ON = 1, IG_MAINMENU_OPTION_CHECKBOX_OFF = 2,
@@ -374,6 +510,11 @@ function M.new(data)
       table.insert(w.registry[event], { fn = fn, owner = owner })
     end,
   }
+  if data.sideTabTemplate then   -- clients with the game's side-tab template
+    env.C_XMLUtil = { GetTemplateInfo = function(name)
+      if name == "LargeSideTabButtonTemplate" then return { type = "Frame", width = 43, height = 55 } end   -- as the client says
+    end }
+  end
   env.C_Timer = { After = function(d, fn) table.insert(w.timers, { at = w.now + d, fn = fn }) end }
   env.C_AddOns = { GetAddOnMetadata = function(_, key) if key == "Version" then return w.version or read("SupplyChain.toc"):match("## Version:%s*([^\r\n]+)") end end }
 
@@ -501,8 +642,28 @@ function M.new(data)
   env.SendMail = function(to, subject)
     w.mail.sentTo, w.mail.subject = to, subject
   end
-  env.TakeInboxItem = function() end
-  env.AutoLootMailItem = function() end
+  -- Taking from the inbox: the attachment moves to the bags (w.mail.bagsFull: it stays),
+  -- the inbox updates, then the bags. A mail left with nothing attached goes.
+  local function take(i, a)
+    local m = w.mail.inbox[i]
+    local it = m and m.items[a]
+    if not it or w.mail.bagsFull then return end
+    m.items[a] = nil
+    w.bags[it.itemID] = (w.bags[it.itemID] or 0) + it.count
+  end
+  local function taken(i)
+    local m = w.mail.inbox[i]
+    if m and next(m.items) == nil then table.remove(w.mail.inbox, i) end
+    w:fire("MAIL_INBOX_UPDATE")
+    w:fire("BAG_UPDATE_DELAYED")
+  end
+  env.TakeInboxItem = function(i, a) take(i, a); taken(i) end
+  env.AutoLootMailItem = function(i)
+    local m = w.mail.inbox[i]
+    for a in pairs(m and m.items or {}) do take(i, a) end
+    taken(i)
+  end
+  env.GetInboxNumItems = function() return #w.mail.inbox, #w.mail.inbox end
   env.GetSendMailItem = function(i)
     local s = w.mail.send[i]
     if s then return "x", s.itemID, 0, s.count end
@@ -618,9 +779,9 @@ function M.new(data)
           l.quantity, left = l.quantity - take, left - take
         end
         w.money = w.money - total
-        w.bags[id] = (w.bags[id] or 0) + qty
+        -- As in game: what you buy is mailed to you.
+        table.insert(w.mail.inbox, { sender = "Auction House", items = { { itemID = id, count = qty } } })
         w:fire("COMMODITY_PURCHASE_SUCCEEDED")
-        w:fire("BAG_UPDATE_DELAYED")
       end)
     end),
     CancelCommoditiesPurchase = function() w.ah.cancels = w.ah.cancels + 1; w.ah.pending = nil end,
@@ -666,14 +827,15 @@ end
 
 -- Runs due timers (and timers they schedule); advance moves the clock first.
 function World:runTimers(advance)
-  self.now = self.now + (advance or 10)
+  local target = self.now + (advance or 10)
   for _ = 1, 1000 do
     local due
     for i, t in ipairs(self.timers) do
-      if t.at <= self.now then due = i break end
+      if t.at <= target and (not due or t.at < self.timers[due].at) then due = i end
     end
-    if not due then return end
+    if not due then self.now = target return end
     local t = table.remove(self.timers, due)
+    if t.at > self.now then self.now = t.at end   -- the clock reads the timer's time while it runs
     t.fn()
   end
   error("wowmock: timers never settle")
@@ -724,6 +886,15 @@ function World:openAH()
     local f = newObj(self, "Frame", "AuctionHouseFrame", env.UIParent)
     f:SetSize(800, 540)
     f.__shown = false
+    -- The AH's own search bar: records what the addon asks it to search (w.ah.searches).
+    local w_ah = self.ah
+    w_ah.searches, w_ah.startSearches, w_ah.modes = {}, 0, {}
+    f.SearchBar = {
+      SetSearchText = function(_, text) table.insert(w_ah.searches, text) end,
+      StartSearch = function() w_ah.startSearches = w_ah.startSearches + 1 end,
+    }
+    f.SetDisplayMode = function(_, mode) table.insert(w_ah.modes, mode) end
+    env.AuctionHouseFrameDisplayMode = { Buy = "Buy" }
     env.AuctionHouseFrame = f
     self:fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
   end

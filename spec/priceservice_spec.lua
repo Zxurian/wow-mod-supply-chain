@@ -144,4 +144,34 @@ describe("PriceService", function()
       assert.same({6, "ah"}, {p:buyCost(159, 1)})
     end)
   end)
+  describe("buySource", function()
+    it("a vendor price: the vendor, zone and age of the sighting", function()
+      local p = ps{ vendor = { [1] = { price = 10, lot = 1, vendor = "Ann", zone = "Elwynn", seenAt = 40 } },
+                    scrapes = {}, now = function() return 100 end }
+      assert.same({ where = "vendor", via = "vendor", vendor = "Ann", zone = "Elwynn", ageSeconds = 60,
+                    exact = false }, p:buySource(1, 2))
+    end)
+
+    it("a recent scrape: exact when it lists enough", function()
+      local p = ps{ vendor = {}, scrapes = { [1] = { scannedAt = 70, listings = {{unitPrice=10,quantity=5}} } },
+                    now = function() return 100 end }
+      assert.same({ where = "ah", via = "scrape", ageSeconds = 30, exact = true }, p:buySource(1, 3))
+      assert.is_false(p:buySource(1, 9).exact)
+    end)
+
+    it("an old scrape with no adapter is an estimate", function()
+      local p = ps{ vendor = {}, scrapes = { [1] = { scannedAt = 0, listings = {{unitPrice=10,quantity=5}} } },
+                    now = function() return 2000 end }
+      assert.same({ where = "ah", via = "scrape", ageSeconds = 2000, exact = false }, p:buySource(1, 1))
+    end)
+
+    it("the adapter prices it when the scrape is old", function()
+      local p = ps{ vendor = {}, scrapes = {}, adapter = function() return 77 end }
+      assert.same({ where = "ah", via = "adapter", exact = false }, p:buySource(1, 1))
+    end)
+
+    it("nothing known: no source", function()
+      assert.same({ exact = false }, ps{ vendor = {}, scrapes = {} }:buySource(1, 1))
+    end)
+  end)
 end)

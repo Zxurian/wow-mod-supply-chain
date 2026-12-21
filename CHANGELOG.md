@@ -3,6 +3,184 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.11.5] - 2026-12-21
+### Task alert
+- Drag the alert icon to put it wherever you like; it stays there. Right-click it to put it back by the minimap.
+
+## [0.11.4] - 2026-12-21
+### Task alert
+- At the Auction House, clicking the alert icon opens Supply Chain on the Shopping List instead of the Task List.
+
+## [0.11.3] - 2026-12-21
+### Task alert
+- The glow around the alert icon is bigger and brighter.
+
+## [0.11.2] - 2026-12-21
+### Task alert
+- The alert icon is twice the size: just the Supply Chain icon in a circle, without the gold border, with a soft glow around it that pulses.
+
+## [0.11.1] - 2026-12-21
+### Shopping List
+- Fixed an error on opening the mailbox ("bad argument #1 to 'min'") with Auction House purchases recorded by an earlier test build.
+
+## [0.11.0] - 2026-12-21
+### Task alert
+- Supply Chain no longer opens its window by itself at a merchant, the Auction House or a mailbox. Instead a pulsing Supply Chain icon appears just off the minimap's bottom-left corner; click it to open Supply Chain on the Task List.
+- The icon shows whenever you open a window where the Task List has something to do: a merchant or the Auction House selling what your Shopping List needs, a mailbox with mail to send or purchases to pick up, a bank holding items to take out, or a profession window with crafts ready. Hover it to see why.
+- Logging in with tasks waiting shows the icon too (instead of the chat reminder).
+- The icon goes away once clicked, when the Supply Chain window opens, or when the window that raised it closes.
+
+## [0.10.7] - 2026-12-20
+### Supply Chain window
+- Fixed an error at login or reload ("Cannot assign script handler for 'onclick'") when making the side tab on the profession window.
+
+## [0.10.6] - 2026-12-20
+### Supply Chain window
+- Fixed an error on opening the profession window alongside other addons that add their own side tab there (such as Craftonomics). Supply Chain's tab now sits under the profession window's side tabs without swapping places with theirs.
+- The side tab uses the game's own side-tab look where the client has it.
+
+## [0.10.5] - 2026-12-20
+### Supply Chain window
+- The Supply Chain side tab on the profession window is the same size as the profession window's own side tabs, spaced like them.
+
+## [0.10.4] - 2026-12-20
+### Supply Chain window
+- The Supply Chain tab on the profession window is now a side tab on its right edge, under the profession window's own side tabs and drawn like them. It shows as picked while the Supply Chain window is open.
+### Icon
+- Supply Chain has a new icon (Chains of Woe), used everywhere: the profession window tab, the minimap button and the addon list.
+
+## [0.10.3] - 2026-12-20
+### Supply Chain window
+- The **Supply Chain** button under the profession window is now a tab at the profession window's bottom right, like its own tabs, with Supply Chain's icon. It opens and closes the Supply Chain window on the Chain tab.
+- The **Shopping List** button under the profession window is gone: use the window's Shopping List tab or `/sc list`.
+
+## [0.10.2] - 2026-12-20
+### Supply Chain window
+- Opening or closing a profession no longer opens or closes the Supply Chain window. Open it with the new **Supply Chain** button under the profession window (beside **Shopping List**), the minimap button or `/sc chain`; it still sits beside an open profession window.
+
+## [0.10.1] - 2026-12-20
+### Shopping and the Auction House
+- A purchase leaves **In mailbox** as soon as it's taken from the mail, even right after buying it.
+
+## [0.10.0] - 2026-12-20
+### Shopping and the Auction House
+- What you buy at the Auction House (with **Buy next** or the game's own buy panel) counts as bought on the Shopping List right away, so it isn't bought twice — even after closing and reopening the Auction House. It shows **In mailbox** until you take it from the mail, then **Have**; the Task List says to take it from the mailbox.
+
+## [0.9.9] - 2026-12-20
+### Addon list
+- Supply Chain is listed under **Professions** in the addon list (was **Crafting**).
+
+## [0.9.8] - 2026-12-20
+### Shopping and the Auction House
+- Clicking an item on the Shopping List searches it in **TSM's** Auction House window too, when that's the one open (on its Browse tab; otherwise chat says to open it).
+
+## [0.9.7] - 2026-12-20
+### Debug
+- `/sc wipeall` deletes all of Supply Chain's saved data — every character, plan, price and setting — and reloads the UI, as on a fresh install. It asks first: type `/sc wipeall confirm` to do it.
+
+## [0.9.6] - 2026-12-20
+### Options
+- The Options window is a standard game window: close it with the **X** in its top-right corner (or Esc), like every other window. The Close button at the bottom is gone.
+
+## [0.9.5] - 2026-12-20
+### Options
+- The Price source and TSM price dropdowns are wider, so their choices aren't cut off.
+
+## [0.9.4] - 2026-12-20
+### Supply Chain window
+- The Options gear sits on a red square matching the close button of current clients (and still of older ones).
+
+## [0.9.3] - 2026-12-20
+### Supply Chain window
+- The Options gear is the same size as the close button beside it.
+
+## [0.9.2] - 2026-12-20
+### Supply Chain window
+- The Options gear's red square shows: it is now made from the close button's own image.
+
+## [0.9.1] - 2026-12-20
+### Supply Chain window
+- The Options gear matches the close button: a yellow gear on the same red square.
+
+## [0.9.0] - 2026-12-20
+### Options
+- Options opens in its **own window beside the Supply Chain window**, so you can see each change there as you make it. The gear, right-click on the minimap button and `/sc options` open and close it. Drag it elsewhere and it opens there from then on.
+- The same options are still in the game's Options > AddOns > **Supply Chain**.
+
+## [0.8.9] - 2026-12-20
+### Supply Chain window
+- The Options gear beside the close button really is visible now: it was drawn underneath the window's title bar.
+
+## [0.8.8] - 2026-12-20
+### Supply Chain window
+- The Options gear beside the close button is now visible.
+
+## [0.8.7] - 2026-12-20
+### Supply Chain window
+- A **gear** beside the close button (top right) opens the addon's Options.
+
+## [0.8.6] - 2026-12-20
+### Prices
+- Hovering a price says where it comes from as **Price from: source (detail)**, e.g. *Price from: TSM (dbmarket)*, *Price from: Direct AH scan (2 minutes ago, exact from the listings)* or *Price from: Vendor (name, zone)*.
+
+### Options
+- **TSM price**: when TSM is your price source, choose which TSM value prices items that have no direct AH scan from the last 15 minutes (market value, lowest buyout, recent, historical or a region value). Default: market value (dbmarket).
+
+## [0.8.5] - 2026-12-20
+### Welcome window
+- Closes by itself once every profession has been opened. It has only a **Close** button: closed early, it comes back at the next login until it's done.
+
+## [0.8.4] - 2026-12-20
+### Welcome window
+- Lists **every** profession your character knows, gathering ones like Fishing and Skinning included. A profession is ticked once you open its window, even if it has no recipes.
+- Ticks are green.
+
+### Options
+- **Skinning** and **Fishing** count as crafting professions: their recipes are recorded and can be used in a chain.
+
+## [0.8.3] - 2026-12-20
+### Welcome window
+- The Welcome window only asks you to open each of your professions; the how-to steps are gone.
+
+## [0.8.2] - 2026-12-20
+### Welcome window
+- The Welcome window stays on top of the Supply Chain window that opens with a profession.
+
+## [0.8.1] - 2026-12-19
+### Changelog
+- This window is easier to read: changes are grouped by where they show up, with **highlighted** names and coloured bullets.
+
+### Task List
+- Changing who does a line keeps the Buy or Craft choices you made on the Chain tab.
+- Hovering a craft line that offers guildies warns that a craft given to a guildie can't be changed back there.
+
+### Shopping and the Auction House
+- **Get Latest Prices** includes items another character's work order has handed to you to buy.
+- If the Auction House search bar can't be filled in, chat says what to search for.
+
+### Chain tab
+- The tree and Cheapest Build List line up with the cost values on the right.
+
+## [0.8.0] - 2026-12-17
+### New
+- A **Welcome** window on first run says how to start and ticks off each of your professions as you open it (open it again with `/sc welcome` or from Options).
+
+### Chain tab
+- Hover a Buy or Craft cost (or a Cheapest Build List price) to see where it comes from (which vendor, Get Latest Prices or your price addon) and how old it is.
+- "Base crafting cost" is now **First level cost**; it and **Full chain cost** explain themselves on hover.
+- The AH sell price, sell total and profit lines are gone; Supply Chain is about the supply chain and what a batch costs to make.
+- Opening a profession while the Supply Chain window is already open no longer switches it to the Chain tab (picking a recipe still does).
+
+### Task List
+- A **Character** column says who does each line. Click it on an Obtain or Craft line to choose someone else: only characters who can do it are offered (for crafts, those who know the recipe), and the work order is worked out again around them.
+- Under each Obtain line, small lines say where the rest comes from (withdraw from the bank, buy from which vendor or at the Auction House); In Bank is green when there is some to fetch.
+
+### Shopping and the Auction House
+- **Scrape Auction House** is now **Get Latest Prices**, with a tooltip saying what it does (and that it is not a TSM/Auctionator scan).
+- Visiting a vendor who sells something your work orders use re-prices them: an item now cheaper from that vendor than crafted (or from the Auction House) switches, and the Shopping List says where to buy it.
+- The Shopping List shows only what the character you're on has to buy, so it no longer opens at the Auction House on an alt with nothing to buy there.
+- At the Auction House, click an item on the Shopping List to search for it there.
+
 ## [0.7.2] - 2026-12-13
 - The in-game changelog (on login after an update, and the Changelog button in Settings) shows only the newest version's changes.
 

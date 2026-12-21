@@ -52,7 +52,13 @@ function Session.freeze(global, plan, a)
   -- A product cheaper to buy than to make is one buy step; the plan is done when bought.
   plan.rootBuy = actual.choice ~= "craft" or nil
   if plan.rootBuy then
-    plan.rootStep = "buy:" .. ctx.current .. ":" .. actual.itemID
+    -- Bought by another character: done once it is mailed to the owner.
+    local buyer = (plan.buyers and plan.buyers[actual.itemID]) or ctx.current
+    if buyer ~= ctx.current then
+      plan.rootStep = "mail:" .. buyer .. ">" .. ctx.current .. ":" .. actual.itemID
+    else
+      plan.rootStep = "buy:" .. ctx.current .. ":" .. actual.itemID
+    end
   else
     plan.rootStep = "craft:" .. ctx.current .. ":" .. plan.recipeID
   end
@@ -112,16 +118,38 @@ function Session.finishPlans(global)
 end
 
 -- Shopping list from the open buy steps: what the tasks still need bought.
-local function shopping(steps, obs, ps, now)
-  local raw, remaining = {}, {}
+-- Only the buy steps of charKey count; other characters' buys are summed up in list.others
+-- ({ char, items } sorted by char: how many distinct items each still has to buy).
+local function shopping(steps, obs, ps, now, charKey)
+  local raw, remaining, others, seen = {}, {}, {}, {}
   for _, s in ipairs(steps) do
-    if s.kind == "buy" then
+    if s.kind == "buy" and s.char ~= charKey then
       local have = ns.Tasks.progress(s, obs) + ns.Tasks.inBank(s, obs)
+      if have < s.quantity then
+        local o = others[s.char]
+        if not o then o = { char = s.char, items = 0 }; others[s.char] = o end
+        seen[s.char] = seen[s.char] or {}
+        if not seen[s.char][s.itemID] then seen[s.char][s.itemID] = true; o.items = o.items + 1 end
+      end
+    elseif s.kind == "buy" then
+      local have = math.min(ns.Tasks.progress(s, obs) + ns.Tasks.inBank(s, obs), s.quantity)
       raw[s.itemID] = (raw[s.itemID] or 0) + s.quantity
-      remaining[s.itemID] = (remaining[s.itemID] or 0) + math.min(have, s.quantity)
+      remaining[s.itemID] = (remaining[s.itemID] or 0) + have
     end
   end
-  return ns.ShoppingList.build({ raw = raw, remaining = remaining }, ps, { now = now })
+  -- Bought at the Auction House, still in the mail: counted once per item, up to what
+  -- is not had already.
+  local bought = {}
+  local box = (obs.mailbox and obs.mailbox[charKey]) or {}
+  for itemID, need in pairs(raw) do
+    local n = math.min(box[itemID] or 0, need - (remaining[itemID] or 0))
+    if n > 0 then bought[itemID] = n end
+  end
+  local list = ns.ShoppingList.build({ raw = raw, remaining = remaining, bought = bought }, ps, { now = now })
+  list.others = {}
+  for _, o in pairs(others) do list.others[#list.others + 1] = o end
+  table.sort(list.others, function(x, y) return x.char < y.char end)
+  return list
 end
 
 -- a = { global, charKey, faction, inventory, adapter, now }
@@ -141,7 +169,7 @@ function Session.compute(a)
   global.stocked = global.stocked or {}
   ns.Tasks.latch(steps, obs, global.overrides, global.latched)
   ns.Tasks.stock(steps, obs, global.overrides, global.latched, global.stocked)
-  local list = shopping(steps, obs, ps, a.now())
+  local list = shopping(steps, obs, ps, a.now(), a.charKey)
   local pending = ns.Tasks.pendingFor(steps, obs, global.overrides, a.charKey, global.latched)
   local byId = ns.Tasks.index(steps)
   return { ctx = ctx, ps = ps, list = list, steps = steps, byId = byId, obs = obs,
@@ -172,8 +200,9 @@ local function buildList(result, ps, inventory)
 end
 
 -- a = { global, charKey, faction, inventory, adapter, now, recipeID, quantity, choices, crafterChoices }
--- Returns { result, profit, sell = { unit, source, age }, build, inventory,
--- approx(itemID, qty) -> whether buying that is an AH estimate (shown with "~") }. Profit always uses
+-- Returns { result, profit, build, inventory,
+-- approx(itemID, qty) -> whether buying that is an AH estimate (shown with "~"),
+-- source(itemID, qty) -> PriceService:buySource }. Profit always uses
 -- the full chain (market decisions, no inventory).
 function Session.chain(a)
   local global = a.global
@@ -184,11 +213,10 @@ function Session.chain(a)
     recipeID = a.recipeID, quantity = a.quantity, db = global, ctx = ctx, prices = ps,
     inventory = a.inventory or {}, choices = a.choices, crafterChoices = a.crafterChoices,
   }
-  local unit, source, age = ps:ahUnit(recipe.output.itemID)
-  local sell = { unit = unit, source = source, age = age }
-  return { result = result, profit = ns.Profit.compute(result.full, recipe, unit), sell = sell,
+  return { result = result, profit = ns.Profit.compute(result.full, recipe),
            build = buildList(result, ps, a.inventory or {}), inventory = a.inventory or {},
-           approx = function(itemID, qty) return ps:approxBuy(itemID, qty) end }
+           approx = function(itemID, qty) return ps:approxBuy(itemID, qty) end,
+           source = function(itemID, qty) return ps:buySource(itemID, qty) end }
 end
 
 -- Adds a plan and, given a (see freeze), works out its tasks now. Observations and
@@ -223,7 +251,7 @@ end
 local function workElsewhere(plan, obs)
   for _, st in ipairs(plan.steps or {}) do
     local away = st.kind == "mail" or st.kind == "await" or st.char ~= plan.owner
-    if away and ns.Tasks.progress(st, obs) > 0 then return true end
+    if away and ns.Tasks.started(st, obs) > 0 then return true end
   end
   return false
 end
@@ -246,10 +274,54 @@ local function chainCost(global, plan, ps, old)
   return solve(choices).market.cost
 end
 
+-- Works out a plan's tasks again from what is left to make: products already crafted
+-- are taken off the quantity, with bags and bank (a.inventory) counted as owned. Per-line
+-- Buy/Craft choices are dropped (cheapest wins) unless keepChoices; chosen crafters and
+-- buyers are kept. Returns the worked-out copy (the plan itself is not changed), or nil
+-- when nothing is left.
+local function rebuild(global, plan, a, keepChoices)
+  local recipe = global.recipes[plan.recipeID]
+  local made = 0
+  if not plan.rootBuy then
+    local byChar = global.obs.crafted[plan.owner]
+    made = math.min(plan.quantity, ((byChar and byChar[plan.recipeID]) or 0) * (recipe.output.min or 1))
+  end
+  local scratch = { id = plan.id, recipeID = plan.recipeID, quantity = plan.quantity - made,
+                    choices = keepChoices and (plan.choices or {}) or {},
+                    crafterChoices = plan.crafterChoices, buyers = plan.buyers, owner = plan.owner,
+                    order = plan.order }
+  if scratch.quantity <= 0 then return nil end
+  Session.freeze(global, scratch, a)
+  if scratch.rootBuy and made > 0 then
+    -- Buying the product: the ones already crafted are in the bags and count
+    -- toward the buy step, so the step is for the plan's whole quantity.
+    scratch.quantity = plan.quantity
+    Session.freeze(global, scratch, a)
+  end
+  return scratch
+end
+
+-- Puts a rebuilt copy's tasks (and the choices it was solved with) into the plan: the
+-- old steps' observations are used up, and ticks of steps that changed no longer hold.
+local function adopt(global, plan, scratch)
+  local oldQty = {}
+  for _, st in ipairs(plan.steps or {}) do oldQty[st.id] = st.quantity end
+  ns.Obs.consume(global.obs, plan.steps or {})
+  for _, st in ipairs(scratch.steps) do
+    if oldQty[st.id] ~= st.quantity then
+      global.overrides[st.id] = nil
+      if global.latched then global.latched[st.id] = nil end
+      if global.stocked then global.stocked[st.id] = nil end
+    end
+  end
+  for _, k in ipairs({ "steps", "reserved", "rootStep", "rootCrafts", "rootBuy" }) do plan[k] = scratch[k] end
+  plan.quantity, plan.choices = scratch.quantity, scratch.choices
+  dropStaleOverrides(global)
+end
+
 -- After a scrape: solve this character's plans again with the new prices, cheapest
 -- winning at every level (earlier per-line choices no longer hold). Only what is left
--- to make is solved; products already crafted are taken off the quantity and the old
--- steps' observations are used up, with bags and bank (a.inventory) counted as owned.
+-- to make is solved (see rebuild); the old steps' observations are used up.
 -- A plan is changed only when an item switches between buying and crafting.
 -- a: as for freeze. Returns { changed = { { plan, switched = { { itemID, to } }, saves } },
 --   elsewhere = { plan, ... } (work already on other characters: left alone),
@@ -269,22 +341,8 @@ function Session.replan(global, a)
       if workElsewhere(plan, obs) then
         report.elsewhere[#report.elsewhere + 1] = plan
       else
-        local recipe = global.recipes[plan.recipeID]
-        local made = 0
-        if not plan.rootBuy then
-          local byChar = global.obs.crafted[plan.owner]
-          made = math.min(plan.quantity, ((byChar and byChar[plan.recipeID]) or 0) * (recipe.output.min or 1))
-        end
-        local scratch = { id = plan.id, recipeID = plan.recipeID, quantity = plan.quantity - made, choices = {},
-                          crafterChoices = plan.crafterChoices, owner = plan.owner, order = plan.order }
-        if scratch.quantity > 0 then
-          Session.freeze(global, scratch, a)
-          if scratch.rootBuy and made > 0 then
-            -- Buying the product: the ones already crafted are in the bags and count
-            -- toward the buy step, so the step is for the plan's whole quantity.
-            scratch.quantity = plan.quantity
-            Session.freeze(global, scratch, a)
-          end
+        local scratch = rebuild(global, plan, a)
+        if scratch then
           local old, new = decisions(plan.steps), decisions(scratch.steps)
           local switched = {}
           for itemID, to in pairs(new) do
@@ -293,19 +351,7 @@ function Session.replan(global, a)
           table.sort(switched, function(x, y) return x.itemID < y.itemID end)
           if #switched > 0 then
             local before, after = chainCost(global, scratch, ps, old), chainCost(global, scratch, ps, nil)
-            local oldQty = {}
-            for _, st in ipairs(plan.steps) do oldQty[st.id] = st.quantity end
-            ns.Obs.consume(global.obs, plan.steps)
-            for _, st in ipairs(scratch.steps) do
-              if oldQty[st.id] ~= st.quantity then
-                global.overrides[st.id] = nil
-                if global.latched then global.latched[st.id] = nil end
-                if global.stocked then global.stocked[st.id] = nil end
-              end
-            end
-            for _, k in ipairs({ "steps", "reserved", "rootStep", "rootCrafts", "rootBuy" }) do plan[k] = scratch[k] end
-            plan.quantity, plan.choices = scratch.quantity, {}
-            dropStaleOverrides(global)
+            adopt(global, plan, scratch)
             local saves
             if before ~= nil and after ~= nil then saves = before - after end
             report.changed[#report.changed + 1] = { plan = plan, switched = switched, saves = saves }
@@ -316,4 +362,103 @@ function Session.replan(global, a)
   end
   table.sort(report.others)
   return report
+end
+
+-- Who could do a Task List line instead, sorted: a buy line, any of your characters
+-- (a guildie's bags can't be seen); a craft line, your characters who may craft the
+-- recipe (RecipeDB.ownedCrafters), then guildies set up for its profession. Other lines: {}.
+function Session.candidates(global, step, charKey)
+  local out = {}
+  if step.kind == "buy" then
+    for char in pairs(global.chars or {}) do out[#out + 1] = char end
+    table.sort(out)
+  elseif step.kind == "craft" then
+    local ctx = Session.context(global, charKey)
+    local owned = ns.RecipeDB.ownedCrafters(global, step.recipeID, ctx, nil)
+    table.sort(owned)
+    for _, char in ipairs(owned) do out[#out + 1] = char end
+    local recipe = global.recipes[step.recipeID]
+    local item = recipe and global.items and global.items[recipe.output.itemID]
+    if not (item and item.bop) then                       -- a bind-on-pickup item can't come back by mail
+      for _, char in ipairs(ns.RecipeDB.guildieCrafters(global, step.recipeID, ctx)) do out[#out + 1] = char end
+    end
+  end
+  return out
+end
+
+local function copy(t)
+  local out = {}
+  for k, v in pairs(t) do out[k] = v end
+  return out
+end
+
+local function plansOf(global, step)
+  local out = {}
+  for _, id in ipairs(step.plans or {}) do
+    local plan = global.store.plans[id]
+    if plan then out[#out + 1] = plan end
+  end
+  return out
+end
+
+-- Whether charKey may choose someone else for a Task List line. Returns ok, reason.
+-- obs: Obs.forTasks(global), when the caller has it.
+function Session.canReassign(global, step, charKey, obs)
+  if step.kind ~= "buy" and step.kind ~= "craft" then return false, nil end
+  local plans = plansOf(global, step)
+  for _, plan in ipairs(plans) do
+    if plan.owner and plan.owner ~= charKey then return false, "Log in as " .. plan.owner .. " to change this" end
+  end
+  for _, plan in ipairs(plans) do
+    if step.id == plan.rootStep and step.kind == "craft" then
+      return false, "The work order's own character makes the final item"
+    end
+  end
+  obs = obs or ns.Obs.forTasks(global)
+  if ns.Tasks.started(step, obs) > 0 or ns.Tasks.isDone(step, obs, global.overrides, global.latched) then
+    return false, "Already started"
+  end
+  for _, plan in ipairs(plans) do
+    if workElsewhere(plan, obs) then return false, "Some of this work order's items are already with other characters" end
+  end
+  return true
+end
+
+-- Has `to` do a buy or craft line instead, and works its work orders out again around
+-- them (as a price change does, but keeping the work order's Chain-tab Buy/Craft
+-- choices). a: as for freeze. Returns ok, reason (see canReassign).
+function Session.reassign(global, step, to, a)
+  local ok, why = Session.canReassign(global, step, a.charKey)
+  if not ok then return false, why end
+  if to == step.char then return true end
+  for _, plan in ipairs(plansOf(global, step)) do
+    local oldBuyers, oldChoices = plan.buyers, plan.crafterChoices
+    plan.buyers = oldBuyers and copy(oldBuyers)
+    plan.crafterChoices = oldChoices and copy(oldChoices)
+    if step.kind == "buy" then
+      plan.buyers = plan.buyers or {}
+      plan.buyers[step.itemID] = to ~= plan.owner and to or nil
+    else
+      -- Every line of this recipe the step's crafter makes, as the work order is solved now.
+      local ps = Session.prices(global, a.faction, a.adapter, a.now)
+      local tree = ns.ChainSolver.solve{ recipeID = plan.recipeID, quantity = plan.quantity, db = global,
+                                         ctx = Session.context(global, plan.owner), prices = ps,
+                                         choices = plan.choices or {}, crafterChoices = plan.crafterChoices }.market
+      plan.crafterChoices = plan.crafterChoices or {}
+      local function walk(node)
+        if node.depth > 0 and node.recipeID == step.recipeID and node.crafter == step.char then
+          plan.crafterChoices[node.path] = to
+        end
+        for _, c in ipairs(node.children or {}) do walk(c) end
+      end
+      walk(tree)
+    end
+    local scratch = rebuild(global, plan, a, true)
+    if scratch then
+      adopt(global, plan, scratch)
+    else
+      plan.buyers, plan.crafterChoices = oldBuyers, oldChoices   -- nothing left to make: no change
+    end
+  end
+  return true
 end

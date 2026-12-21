@@ -9,7 +9,7 @@ describe("OptionsTable.build", function()
     local w = F.world()
     g = ns.DB.ensure({ recipes = w.db.recipes, known = w.db.known, chars = w.db.chars })
     g.includedProfessions.Tailoring = true
-    profile = { priceSource = "auto", priceGuardPct = 5, showChangelog = true, minimap = { angle = 225, hide = false } }
+    profile = { priceSource = "auto", tsmPrice = "dbmarket", priceGuardPct = 5, showChangelog = true, minimap = { angle = 225, hide = false } }
     changes, shown = 0, 0
   end)
 
@@ -47,11 +47,29 @@ describe("OptionsTable.build", function()
     o.set({}, "Builtin"); assert.equal("Builtin", profile.priceSource)
   end)
 
+  it("TSM price picks which TSM value to use, shown only when TSM is the source", function()
+    local o = build().args.tsmPrice
+    assert.equal("select", o.type)
+    assert.truthy(o.values.dbmarket); assert.truthy(o.values.dbminbuyout); assert.truthy(o.values.dbregionmarketavg)
+    assert.equal("dbmarket", o.get({}))
+    o.set({}, "dbminbuyout"); assert.equal("dbminbuyout", profile.tsmPrice); assert.equal(1, changes)
+    assert.is_false(o.hidden())
+    profile.priceSource = "Builtin"; assert.is_true(o.hidden())
+    profile.priceSource = "auto"
+    assert.is_true(build({}).args.tsmPrice.hidden())
+  end)
+
+  it("price dropdowns are double width so their longest choices fit", function()
+    local a = build().args
+    assert.equal("double", a.priceSource.width)
+    assert.equal("double", a.tsmPrice.width)
+  end)
+
   it("price guard is a 0-100 range", function()
     local o = build().args.priceGuardPct
     assert.equal("range", o.type); assert.equal(0, o.min); assert.equal(100, o.max); assert.equal(1, o.step)
     assert.equal(5, o.get({}))
-    assert.equal("Stop and ask before buying when the live price is more than this % above the scraped (or known vendor) price.", o.desc)
+    assert.equal("Stop and ask before buying when the live price is more than this % above the earlier price (from Get Latest Prices, or what the vendor charged before).", o.desc)
     o.set({}, 35); assert.equal(35, profile.priceGuardPct)
   end)
 
@@ -80,6 +98,15 @@ describe("OptionsTable.build", function()
     assert.is_true(gb.args.profs.values.Alchemy ~= nil)
     gb.args.remove.func({})
     assert.is_nil(g.guildies["Bob-R"])
+  end)
+
+  it("has a Show welcome window button", function()
+    local n = 0
+    local t = ns.OptionsTable.build(g, profile, { env = {}, realm = "R", showChangelog = function() end,
+                                                  showWelcome = function() n = n + 1 end })
+    assert.equal("Show welcome window", t.args.welcome.name)
+    t.args.welcome.func()
+    assert.equal(1, n)
   end)
 
   it("asks for First Last crafters on regional-name clients", function()
