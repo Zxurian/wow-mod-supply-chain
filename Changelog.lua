@@ -51,17 +51,16 @@ ns.Changelog = {
     },
   },
   {
-    version = "0.12.0",
+    version = "0.12.1",
     date = "2026-12-24",
     sections = {
       {
         title = "Vendors",
         lines = {
-          "Supply Chain now knows every WoW: Forever vendor and what they sell, even ones you have never visited, from **ForeverDB** (installed with Supply Chain by the CurseForge app). An item a vendor sells is priced at the vendor's base price and listed under Vendor on the Shopping List, with the vendor's name and zone.",
+          "If you have **ForeverDB** installed, Supply Chain now also knows WoW: Forever vendors you have never visited, and what they sell. An item a vendor sells is priced at the vendor's base price and listed under Vendor on the Shopping List, with the vendor's name and zone. ForeverDB is optional and Supply Chain doesn't install it: it uses a lot of memory. Without it, Supply Chain knows only the vendors you have visited, as before.",
           "When several vendors sell an item for the same price, the Shopping List names one in the zone you are in.",
           "A vendor you visit always replaces ForeverDB's price with what they actually charge you, reputation discount included.",
           "Hover a price from ForeverDB to see the vendor and their zone, and that you haven't visited them yet.",
-          "Without ForeverDB, Supply Chain says so once in chat and knows only the vendors you have visited, as before.",
         },
       },
     },

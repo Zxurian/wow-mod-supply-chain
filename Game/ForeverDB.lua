@@ -1,33 +1,41 @@
--- Vendors from ForeverDB, the shared WoW: Forever database addon (a required dependency
--- on CurseForge). ForeverDB is LoadOnDemand: it is loaded the first time prices are
--- worked out, not with Supply Chain, and its vendor tables are turned into vendor
--- records once per session (Core/ForeverVendors.lua). A vendor seen in game always wins.
--- Prices are the base price: a reputation discount shows once you visit the vendor.
+-- Vendors from ForeverDB, the shared WoW: Forever database addon. ForeverDB is
+-- optional and not a dependency: when it is installed and turned on, it is loaded the
+-- first time prices are worked out (or used as it is, when another addon already loaded
+-- it) and read through ForeverDBAPI (Core/ForeverVendors.lua), for the items the work
+-- orders and the Chain tab use. Without it, only vendors seen in game are known.
+-- A vendor seen in game always wins; ForeverDB's prices are base prices (a reputation
+-- discount shows once you visit the vendor).
 local _, ns = ...
 local App = ns.App
 
-App.vendorSeed = nil   -- { [itemID] = { [vendorName] = vendorRecord } } once built
+App.forever = nil   -- ForeverVendors source, or false when ForeverDB isn't there
 
 local function zoneName(uiMap)
   local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(uiMap)
   return info and info.name or nil
 end
 
--- ForeverDB's vendors ({} when it is missing or turned off; said once in chat).
-function App:VendorSeed()
-  if self.vendorSeed then return self.vendorSeed end
-  self.vendorSeed = {}
-  local load = C_AddOns and C_AddOns.LoadAddOn
-  local ok, reason = false, "MISSING"
-  if load then ok, reason = load("ForeverDB") end
-  if ok and type(ForeverDB) == "table" then
-    self.vendorSeed = ns.ForeverVendors.build(ForeverDB, zoneName)
-  else
-    self:Say("ForeverDB is " .. ((reason == "DISABLED") and "turned off" or "not installed")
-             .. ", so only vendors you have visited are known. Install or enable ForeverDB "
-             .. "to know every vendor's prices.")
+-- The ForeverDB source, or nil when ForeverDB isn't installed or turned on.
+function App:ForeverSource()
+  if self.forever == nil then
+    self.forever = false
+    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("ForeverDB")
+    if not loaded and C_AddOns and C_AddOns.LoadAddOn then
+      loaded = pcall(C_AddOns.LoadAddOn, "ForeverDB") and type(ForeverDBAPI) == "table"
+    end
+    if type(ForeverDBAPI) == "table" and type(ForeverDB) == "table" then
+      self.forever = ns.ForeverVendors.new(ForeverDBAPI, ForeverDB, zoneName)
+    end
   end
-  return self.vendorSeed
+  return self.forever or nil
+end
+
+-- ForeverDB's vendors for the items that matter now, or nil without ForeverDB.
+function App:VendorSeed()
+  local src = self:ForeverSource()
+  if not src then return nil end
+  local ok, seed = pcall(src.items, src, self:ReachableItems())
+  return ok and seed or nil
 end
 
 -- Of vendors with the same price, the Shopping List names one in the zone you are in.

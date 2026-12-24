@@ -1,5 +1,6 @@
 -- Drives the real Main.lua, Game/ and UI/ files through a fake client (spec/wowmock.lua).
 local Mock = require("spec.wowmock")
+local H = require("spec.helper")
 
 local SHOULDERS, BOLT, WOOL, THREAD = 4314, 2997, 2592, 2321
 
@@ -32,7 +33,8 @@ local function newWorld(opts)
     regional = opts.regional, surname = opts.surname,
     professionIndices = opts.professionIndices,
     legacyClose = opts.legacyClose,
-    foreverDB = opts.foreverDB, foreverDBReason = opts.foreverDBReason, maps = opts.maps,
+    foreverDB = opts.foreverDB, foreverAPI = opts.foreverDB and H.foreverAPI(opts.foreverDB),
+    foreverLoaded = opts.foreverLoaded, maps = opts.maps,
   }
 end
 
@@ -643,22 +645,23 @@ describe("in game (fake client)", function()
       assert.equal("vendor", ps:buySource(THREAD, 2).via)
     end)
 
-    it("missing: says so once in chat, and the vendors you visited still work", function()
+    it("not installed: nothing said, and the vendors you visited still work", function()
       local w = chainWorld()
+      w.merchant = { name = "Vendor Bob", faction = "Alliance", items = {
+        { itemID = THREAD, info = { name = "Fine Thread", price = 100, stackCount = 1, numAvailable = -1,
+                                    hasExtendedCost = false, isPurchasable = true } } } }
+      w:fire("MERCHANT_SHOW"); w:runTimers()
       addToTasks(w)
       w:slashCmd("cc", "list")
-      w.ns.App:Invalidate(); w.ns.App:Compute()
-      local n = 0
-      for _, line in ipairs(w.chat) do if has(line, "ForeverDB is not installed") then n = n + 1 end end
-      assert.equal(1, n)
+      for _, line in ipairs(w.chat) do assert.is_nil(line:find("ForeverDB", 1, true), line) end
+      assert.equal("vendor", w.ns.App:Compute().ps:buySource(THREAD, 2).via)
     end)
 
-    it("turned off: says it is turned off", function()
-      local w = chainWorld{ foreverDBReason = "DISABLED" }
+    it("already loaded by another addon: used as it is, not loaded again", function()
+      local w = chainWorld{ foreverDB = db(), foreverLoaded = true, maps = { [1429] = "Elwynn Forest" } }
       addToTasks(w)
-      local found = false
-      for _, line in ipairs(w.chat) do if has(line, "ForeverDB is turned off") then found = true end end
-      assert.is_true(found)
+      assert.equal("foreverdb", w.ns.App:Compute().ps:buySource(THREAD, 2).via)
+      for _, name in ipairs(w.loadedAddOns or {}) do assert.not_equal("ForeverDB", name) end
     end)
   end)
 

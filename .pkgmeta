@@ -6,12 +6,6 @@ manual-changelog:
   filename: RELEASE_NOTES.md
   markup-type: markdown
 
-# ForeverDB (curseforge.com/wow/addons/forever-db): every WoW: Forever vendor and what
-# they sell. LoadOnDemand, so it is not in the TOC: Game/ForeverDB.lua loads it when
-# prices are first needed.
-required-dependencies:
-  - forever-db
-
 externals:
   Libs/LibStub: https://repos.curseforge.com/wow/libstub/trunk
   Libs/CallbackHandler-1.0: https://repos.curseforge.com/wow/callbackhandler/trunk/CallbackHandler-1.0
