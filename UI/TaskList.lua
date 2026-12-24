@@ -5,8 +5,8 @@
 -- crafts) or by hand, and stay ticked once met. A step whose items aren't there yet
 -- is dimmed; a ready step for the character you're on is yellow. At a mailbox, "Mail"
 -- sends a mail step's items. Under each work order: materials its remaining crafts
--- are short of in the crafter's bags. Under a work order's final Craft line: a note when
--- buying the item would cost less (it is still crafted).
+-- are short of in the crafter's bags, and a note when buying the item would cost less
+-- than crafting it (it is still crafted).
 local _, ns = ...
 local App = ns.App
 local Kit = ns.Kit
@@ -149,10 +149,6 @@ function TaskListView:render(c, win)
   for i, step in ipairs(s.steps) do
     local done = ns.Tasks.isDone(step, s.obs, global.overrides, s.latched)
     local lines = sourceLines(step, s, done)
-    local buySaves = not done and s.buySaves and s.buySaves[step.id]
-    if buySaves then
-      table.insert(lines, 1, "Cheaper to buy than to craft (by " .. ns.Money.format(buySaves) .. ")")
-    end
     local rowH = ROW + SOURCE_LINE * #lines
     if i % 2 == 0 then c:Stripe(c.y, rowH) end
     local ready = done or ns.Tasks.ready(step, s.byId, s.obs, global.overrides, s.latched)
@@ -238,6 +234,17 @@ function TaskListView:render(c, win)
       App:Later(function() App:SnapshotCounts() end)
     end)
     c.y = c.y + 28
+    -- Buying the item would cost less: noted only, the work order still crafts it.
+    local buySaves = 0
+    for _, id in ipairs(entry.ids) do
+      local plan = global.store.plans[id]
+      buySaves = buySaves + ((plan and plan.buySaves) or 0)
+    end
+    if buySaves > 0 then
+      c:Text(34, c.y, c.width - 40, Kit.GREY .. "Cheaper to buy than to craft (by " .. ns.Money.format(buySaves)
+             .. "). Still crafted: Supply Chain finds the cheapest way to craft it.|r")
+      c.y = c.y + 18
+    end
     for _, short in ipairs(s.shortages or {}) do
       if self:belongs(short.step, entry.ids) then
         local st = short.step
