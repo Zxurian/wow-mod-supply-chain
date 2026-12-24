@@ -1033,6 +1033,8 @@ describe("in game (fake client)", function()
       -- Once, right under the work order's line in Work Orders (not under a task line).
       local _, n = t:gsub("Cheaper to buy than to craft", "")
       assert.equal(1, n)
+      assert.is_truthy(t:find("Cheaper to buy than to craft %(by [^)]*%)|r"), t)   -- nothing after it
+      assert.is_false(has(t, "Still crafted"), t)
       local function shown(o) return o.GetText and o:GetText() and (not o.IsShown or o:IsShown()) end
       local function yOf(match)
         local o = Mock.findAll(frame(w), function(o) return shown(o) and match(o:GetText()) end)[1]

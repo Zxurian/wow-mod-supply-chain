@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.12.3",
+    date = "2026-12-24",
+    sections = {
+      {
+        title = "Task List",
+        lines = {
+          "The note under a work order is shorter: just \"Cheaper to buy than to craft (by …)\".",
+        },
+      },
+    },
+  },
+  {
     version = "0.12.2",
     date = "2026-12-24",
     sections = {

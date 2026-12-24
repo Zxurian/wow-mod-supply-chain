@@ -241,8 +241,7 @@ function TaskListView:render(c, win)
       buySaves = buySaves + ((plan and plan.buySaves) or 0)
     end
     if buySaves > 0 then
-      c:Text(34, c.y, c.width - 40, Kit.GREY .. "Cheaper to buy than to craft (by " .. ns.Money.format(buySaves)
-             .. "). Still crafted: Supply Chain finds the cheapest way to craft it.|r")
+      c:Text(34, c.y, c.width - 40, Kit.GREY .. "Cheaper to buy than to craft (by " .. ns.Money.format(buySaves) .. ")|r")
       c.y = c.y + 18
     end
     for _, short in ipairs(s.shortages or {}) do
