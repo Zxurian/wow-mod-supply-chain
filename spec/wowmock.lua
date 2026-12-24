@@ -101,6 +101,7 @@ function Obj:GetCenter() return 100, 100 end
 function Obj:GetRight() return self.__right end
 function Obj:GetLeft() return self.__left or 0 end
 function Obj:GetTop() return self.__top end
+function Obj:GetBottom() return self.__bottom end
 function Obj:SetScale(sc) self.__scale = sc end
 function Obj:SetScale(s) self.__scale = s end
 function Obj:GetScale() return self.__scale or 1 end
@@ -261,13 +262,6 @@ local function applyTemplate(world, o, template)
       tc.__fields = { TitleText = newObj(world, "FontString", nil, tc) }
       o.__fields.TitleContainer = tc
       o.__fields.SetTitle = function(self, text) tc.__fields.TitleText:SetText(text) end
-    elseif t == "LargeSideTabButtonTemplate" then
-      o:SetSize(43, 55)
-      o.__fields = o.__fields or {}
-      o.__fields.Background = newObj(world, "Texture", nil, o)
-      o.__fields.Icon = newObj(world, "Texture", nil, o)
-      o.__fields.SelectedTexture = newObj(world, "Texture", nil, o)
-      o.__fields.SelectedTexture:Hide()
     elseif t == "ScrollFrameTemplate" or t == "UIPanelScrollFrameTemplate" then
       o.__fields = o.__fields or {}
       o.__fields.ScrollBar = newObj(world, "Frame", nil, o)
@@ -276,7 +270,11 @@ local function applyTemplate(world, o, template)
       o.__fields.Text = newObj(world, "FontString", nil, o)
       local checked = newObj(world, "Texture", nil, o)
       o.__fields.GetCheckedTexture = function() return checked end
-    elseif t == "UIPanelButtonTemplate" or t == "PanelTabButtonTemplate" or t == "InputBoxTemplate"
+    elseif t == "PanelTabButtonTemplate" then
+      o.__fields = o.__fields or {}
+      o.__fields.Text = newObj(world, "FontString", nil, o)
+      o.__fields.Text:SetPoint("CENTER", o, "CENTER", 0, 2)
+    elseif t == "UIPanelButtonTemplate" or t == "InputBoxTemplate"
         or t == "BackdropTemplate" or t == "InsetFrameTemplate" or t == "UIPanelCloseButton" then
       -- no children the addon reads
     else
@@ -463,7 +461,8 @@ function M.new(data)
   env.PanelTemplates_SetNumTabs = function(frame, n) frame.numTabs = n end
   env.PanelTemplates_SetTab = function(frame, id) frame.selectedTab = id end
   env.PanelTemplates_TabResize = noop
-  env.PanelTemplates_DeselectTab = noop
+  env.PanelTemplates_SelectTab = function(tab) tab.__selected = true; tab.__disabledState = true end
+  env.PanelTemplates_DeselectTab = function(tab) tab.__selected = false end
   env.PanelTemplates_UpdateTabs = noop
   for _, f in ipairs({ "GameFontNormal", "GameFontNormalLarge", "GameFontHighlight", "GameFontHighlightSmall",
                        "GameFontNormalSmall", "GameFontDisable", "GameFontDisableSmall", "GameFontHighlightLarge",
@@ -510,11 +509,6 @@ function M.new(data)
       table.insert(w.registry[event], { fn = fn, owner = owner })
     end,
   }
-  if data.sideTabTemplate then   -- clients with the game's side-tab template
-    env.C_XMLUtil = { GetTemplateInfo = function(name)
-      if name == "LargeSideTabButtonTemplate" then return { type = "Frame", width = 43, height = 55 } end   -- as the client says
-    end }
-  end
   env.C_Timer = { After = function(d, fn) table.insert(w.timers, { at = w.now + d, fn = fn }) end }
   env.C_AddOns = { GetAddOnMetadata = function(_, key) if key == "Version" then return w.version or read("SupplyChain.toc"):match("## Version:%s*([^\r\n]+)") end end }
 
@@ -855,7 +849,7 @@ function World:openProfession(trade)
     pf.__shown = false
     local form = newObj(self, "Frame", nil, pf)
     form.__fields = { GetRecipeInfo = function() return self.selected and { recipeID = self.selected } end }
-    pf.__fields = { CraftingPage = { SchematicForm = form } }
+    pf.__fields = { CraftingPage = { SchematicForm = form }, UpdateTabs = function() end }
     env.ProfessionsFrame = pf
     self:fire("ADDON_LOADED", "Blizzard_Professions")
   end

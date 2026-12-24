@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.11.6] - 2026-12-24
+### Supply Chain window
+- The Supply Chain tab on the profession window is back along its bottom, right after the profession window's own tabs, drawn like them, with Supply Chain's icon and the name **Supply Chain**. Click it to open or close the Supply Chain window. The side tab on the right edge is gone.
+
 ## [0.11.5] - 2026-12-21
 ### Task alert
 - Drag the alert icon to put it wherever you like; it stays there. Right-click it to put it back by the minimap.
