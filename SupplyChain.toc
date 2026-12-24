@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Supply Chain
-## Version: 0.12.4
+## Version: 0.12.5
 ## Author: zxurian
 ## Notes: Finds the cheapest way to craft anything and walks you through it.
 ## SavedVariables: SupplyChainDB, CheapestCraftingDB
