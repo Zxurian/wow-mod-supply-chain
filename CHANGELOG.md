@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.12.1] - 2026-12-24
+### Task List
+- When buying a work order's finished item would cost less than crafting it, a grey line under its Craft line says so and by how much ("Cheaper to buy than to craft (by …)"). The work order still crafts it. The note is worked out when you add the work order and again at every Get Latest Prices.
+
 ## [0.12.0] - 2026-12-24
 ### Vendors
 - Supply Chain now knows every WoW: Forever vendor and what they sell, even ones you have never visited, from **ForeverDB** (installed with Supply Chain by the CurseForge app). An item a vendor sells is priced at the vendor's base price and listed under Vendor on the Shopping List, with the vendor's name and zone.
