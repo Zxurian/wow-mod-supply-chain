@@ -30,7 +30,7 @@ end
 --   plan.reserved: items this plan counts on (owned, bought or crafted), so a later
 --   plan doesn't count them as spare.
 --   plan.buySaves: copper less that buying the product would cost than crafting it, or
---   nil (the plan still crafts it; the Task List notes it).
+--   nil (the plan still crafts it; the Task List's Work Orders note it).
 function Session.freeze(global, plan, a)
   local ctx = Session.context(global, plan.owner or a.charKey)
   local ps = Session.prices(global, a.faction, a.adapter, a.now, a.seed, a.zone)
@@ -165,7 +165,7 @@ end
 
 -- a = { global, charKey, faction, inventory, adapter, now, seed, zone }
 -- Plans saved by older versions get their tasks worked out here, once.
--- Returns { ctx, ps, list, steps, byId, obs, pending, latched, buySaves, shortages }.
+-- Returns { ctx, ps, list, steps, byId, obs, pending, latched, shortages }.
 function Session.compute(a)
   local global = a.global
   local ctx = Session.context(global, a.charKey)
@@ -183,15 +183,8 @@ function Session.compute(a)
   local list = shopping(steps, obs, ps, a.now(), a.charKey)
   local pending = ns.Tasks.pendingFor(steps, obs, global.overrides, a.charKey, global.latched)
   local byId = ns.Tasks.index(steps)
-  -- Work orders' final crafts that would cost less bought: step id -> copper, plans added up.
-  local buySaves = {}
-  for _, plan in ipairs(plans) do
-    if plan.buySaves and plan.rootStep then
-      buySaves[plan.rootStep] = (buySaves[plan.rootStep] or 0) + plan.buySaves
-    end
-  end
   return { ctx = ctx, ps = ps, list = list, steps = steps, byId = byId, obs = obs,
-           pending = pending, latched = global.latched, buySaves = buySaves,
+           pending = pending, latched = global.latched,
            shortages = ns.Tasks.shortages(steps, byId, obs, global.overrides, global.latched, global.stocked) }
 end
 

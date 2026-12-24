@@ -1030,7 +1030,18 @@ describe("in game (fake client)", function()
       local t = frameText(w)
       assert.is_true(has(t, "Craft 1 Double-stitched Woolen Shoulders"), t)
       assert.is_false(has(t, "Obtain 1 Double-stitched Woolen Shoulders"), t)
-      assert.is_true(has(t, "Cheaper to buy than to craft (by "), t)   -- under the work order's craft
+      -- Once, right under the work order's line in Work Orders (not under a task line).
+      local _, n = t:gsub("Cheaper to buy than to craft", "")
+      assert.equal(1, n)
+      local function shown(o) return o.GetText and o:GetText() and (not o.IsShown or o:IsShown()) end
+      local function yOf(match)
+        local o = Mock.findAll(frame(w), function(o) return shown(o) and match(o:GetText()) end)[1]
+        assert.is_not_nil(o)
+        return select(5, o:GetPoint(o:GetNumPoints()))
+      end
+      local noteY = yOf(function(x) return has(x, "Cheaper to buy than to craft") end)
+      local orderY = yOf(function(x) return x == "1 Double-stitched Woolen Shoulders" end)
+      assert.equal(orderY - 24, noteY)   -- the line under the work order's row
     end)
 
     it("the Task List has no buy note when crafting the product is cheaper", function()

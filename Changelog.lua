@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.12.2",
+    date = "2026-12-24",
+    sections = {
+      {
+        title = "Task List",
+        lines = {
+          "The \"Cheaper to buy than to craft\" note is now under the work order itself in **Work Orders**, not under its Craft task line. Work orders of the same recipe add their savings together.",
+        },
+      },
+    },
+  },
+  {
     version = "0.12.1",
     date = "2026-12-24",
     sections = {
