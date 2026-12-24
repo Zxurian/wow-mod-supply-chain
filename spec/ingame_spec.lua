@@ -1030,6 +1030,14 @@ describe("in game (fake client)", function()
       local t = frameText(w)
       assert.is_true(has(t, "Craft 1 Double-stitched Woolen Shoulders"), t)
       assert.is_false(has(t, "Obtain 1 Double-stitched Woolen Shoulders"), t)
+      assert.is_true(has(t, "Cheaper to buy than to craft (by "), t)   -- under the work order's craft
+    end)
+
+    it("the Task List has no buy note when crafting the product is cheaper", function()
+      local w = ahWorld()
+      scrape(w)
+      tab(w, 2)
+      assert.is_false(has(frameText(w), "Cheaper to buy than to craft"), frameText(w))
     end)
 
     it("says once what changed across several plans, savings added up", function()

@@ -29,6 +29,8 @@ end
 -- plan. a = { charKey, faction, inventory, adapter, now, seed, zone (see Session.prices) }.
 --   plan.reserved: items this plan counts on (owned, bought or crafted), so a later
 --   plan doesn't count them as spare.
+--   plan.buySaves: copper less that buying the product would cost than crafting it, or
+--   nil (the plan still crafts it; the Task List notes it).
 function Session.freeze(global, plan, a)
   local ctx = Session.context(global, plan.owner or a.charKey)
   local ps = Session.prices(global, a.faction, a.adapter, a.now, a.seed, a.zone)
@@ -66,6 +68,12 @@ function Session.freeze(global, plan, a)
     plan.rootStep = "craft:" .. ctx.current .. ":" .. plan.recipeID
   end
   plan.rootCrafts = actual.crafts
+  -- Crafting the product while buying it would cost less: how much less (only noted).
+  local market = planned.solved[1].result.market
+  plan.buySaves = nil
+  if not plan.rootBuy and market.buyCost ~= nil and market.craftCost ~= nil and market.buyCost < market.craftCost then
+    plan.buySaves = market.craftCost - market.buyCost
+  end
   return plan
 end
 
@@ -157,7 +165,7 @@ end
 
 -- a = { global, charKey, faction, inventory, adapter, now, seed, zone }
 -- Plans saved by older versions get their tasks worked out here, once.
--- Returns { ctx, ps, list, steps, byId, obs, pending, latched, shortages }.
+-- Returns { ctx, ps, list, steps, byId, obs, pending, latched, buySaves, shortages }.
 function Session.compute(a)
   local global = a.global
   local ctx = Session.context(global, a.charKey)
@@ -175,8 +183,15 @@ function Session.compute(a)
   local list = shopping(steps, obs, ps, a.now(), a.charKey)
   local pending = ns.Tasks.pendingFor(steps, obs, global.overrides, a.charKey, global.latched)
   local byId = ns.Tasks.index(steps)
+  -- Work orders' final crafts that would cost less bought: step id -> copper, plans added up.
+  local buySaves = {}
+  for _, plan in ipairs(plans) do
+    if plan.buySaves and plan.rootStep then
+      buySaves[plan.rootStep] = (buySaves[plan.rootStep] or 0) + plan.buySaves
+    end
+  end
   return { ctx = ctx, ps = ps, list = list, steps = steps, byId = byId, obs = obs,
-           pending = pending, latched = global.latched,
+           pending = pending, latched = global.latched, buySaves = buySaves,
            shortages = ns.Tasks.shortages(steps, byId, obs, global.overrides, global.latched, global.stocked) }
 end
 
@@ -277,18 +292,6 @@ local function chainCost(global, plan, ps, old)
   return solve(choices).market.cost
 end
 
--- How much less buying the plan's product would cost than crafting it, or nil when
--- crafting is as cheap (or either price is unknown).
-local function productBuySaves(global, plan, ps)
-  local root = ns.ChainSolver.solve{ recipeID = plan.recipeID, quantity = plan.quantity, db = global,
-                                     ctx = Session.context(global, plan.owner), prices = ps,
-                                     crafterChoices = plan.crafterChoices }.market
-  if root.buyCost ~= nil and root.craftCost ~= nil and root.buyCost < root.craftCost then
-    return root.craftCost - root.buyCost
-  end
-  return nil
-end
-
 -- Works out a plan's tasks again from what is left to make: products already crafted
 -- are taken off the quantity, with bags and bank (a.inventory) counted as owned. Per-line
 -- Buy/Craft choices are dropped (cheapest wins) unless keepChoices; chosen crafters and
@@ -329,7 +332,7 @@ local function adopt(global, plan, scratch)
       if global.stocked then global.stocked[st.id] = nil end
     end
   end
-  for _, k in ipairs({ "steps", "reserved", "rootStep", "rootCrafts", "rootBuy" }) do plan[k] = scratch[k] end
+  for _, k in ipairs({ "steps", "reserved", "rootStep", "rootCrafts", "rootBuy", "buySaves" }) do plan[k] = scratch[k] end
   plan.quantity, plan.choices = scratch.quantity, scratch.choices
   dropStaleOverrides(global)
 end
@@ -379,9 +382,9 @@ function Session.replan(global, a)
             if before ~= nil and after ~= nil then saves = before - after end
             report.changed[#report.changed + 1] = { plan = plan, switched = switched, saves = saves }
           end
-          local saves = productBuySaves(global, scratch, ps)
-          if saves then
-            report.cheaperToBuy[#report.cheaperToBuy + 1] = { plan = plan, itemID = product, saves = saves }
+          plan.buySaves = scratch.buySaves   -- the note follows the new prices either way
+          if scratch.buySaves then
+            report.cheaperToBuy[#report.cheaperToBuy + 1] = { plan = plan, itemID = product, saves = scratch.buySaves }
           end
         end
       end

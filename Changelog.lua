@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.12.1",
+    date = "2026-12-24",
+    sections = {
+      {
+        title = "Task List",
+        lines = {
+          "When buying a work order's finished item would cost less than crafting it, a grey line under its Craft line says so and by how much (\"Cheaper to buy than to craft (by …)\"). The work order still crafts it. The note is worked out when you add the work order and again at every Get Latest Prices.",
+        },
+      },
+    },
+  },
+  {
     version = "0.12.0",
     date = "2026-12-24",
     sections = {
