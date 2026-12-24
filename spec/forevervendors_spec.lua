@@ -35,11 +35,14 @@ local function zoneName(uiMap)
   return ({ [1429] = "Elwynn Forest", [1437] = "Wetlands", [1453] = "Stormwind City" })[uiMap]
 end
 
-describe("ForeverVendors.build", function()
+local ALL = { [2320] = true, [2321] = true, [2678] = true, [4289] = true, [9999] = true }
+
+describe("ForeverVendors", function()
   local ns, v
   before_each(function()
     ns = H.load("ForeverVendors")
-    v = ns.ForeverVendors.build(fdb(), zoneName)
+    local D = fdb()
+    v = ns.ForeverVendors.new(H.foreverAPI(D), D, zoneName):items(ALL)
   end)
 
   it("names each vendor, its zone and the side it serves", function()
@@ -85,9 +88,18 @@ describe("ForeverVendors.build", function()
     assert.is_nil(v[9999])
   end)
 
-  it("builds nothing from a missing database", function()
-    assert.same({}, ns.ForeverVendors.build(nil, zoneName))
-    assert.same({}, ns.ForeverVendors.build({}, zoneName))
+  it("knows nothing without ForeverDB", function()
+    assert.same({}, ns.ForeverVendors.new(nil, nil, zoneName):items(ALL))
+  end)
+
+  it("looks up only the items asked for, each once", function()
+    local D = fdb()
+    local api, calls = H.foreverAPI(D)
+    local fv = ns.ForeverVendors.new(api, D, zoneName)
+    local got = fv:items({ [2320] = true })
+    assert.is_table(got[2320]); assert.is_nil(got[4289])
+    fv:items({ [2320] = true })
+    assert.equal(1, calls.GetSources)
   end)
 end)
 
