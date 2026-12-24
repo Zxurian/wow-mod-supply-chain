@@ -7,7 +7,9 @@
 --   result = { market = node, full = node, actual = node, raw = {[itemID]=qty}, leftovers = {[itemID]=qty},
 --              remaining = {[itemID]=n}, produced = {[itemID]=n} }
 --   market: priced with no inventory; fixes every line's choice, slot pick and crafter.
---           The root (the product) is bought when that is cheaper than crafting it.
+--           The root (the product) is always crafted unless choices says "buy": the mod
+--           finds the cheapest way to craft it, not to obtain it. Its buyCost is still
+--           priced, so a cheaper buy can be pointed out.
 --   full:   the same decisions with in-chain leftover reuse and no inventory, product always
 --           crafted (Profit uses it).
 --   actual: the same decisions walked with (a copy of) the inventory.
@@ -178,10 +180,6 @@ local function buildRoot(S, recipeID, needed)
   local item = S.db.items and S.db.items[itemID]
   node.guildies = (item and item.bop) and {} or ns.RecipeDB.guildieCrafters(S.db, recipeID, S.ctx)
   applyExpansion(node, expand(S, recipe, needed, path, 0, S.ctx.current, { [itemID] = true }))
-  -- The product itself may be cheaper to buy than to make: cheapest wins here too.
-  if node.buyCost ~= nil and (node.craftCost == nil or node.buyCost < node.craftCost) then
-    node.defaultChoice = "buy"
-  end
   local choice = S.choices[path]
   node.choice = (choice == "buy" or choice == "craft") and choice or node.defaultChoice
   node.cost = node.choice == "craft" and node.craftCost or node.buyCost

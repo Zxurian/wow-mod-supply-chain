@@ -169,6 +169,17 @@ function App:Replan(opts)
   end
   local said = {}
   if not atVendor then
+    -- Products cheaper to buy than to craft: only noted, the work order still crafts them.
+    local buySaves, buyOrder = {}, {}
+    for _, c in ipairs(report.cheaperToBuy or {}) do
+      if buySaves[c.itemID] == nil then buyOrder[#buyOrder + 1] = c.itemID end
+      buySaves[c.itemID] = (buySaves[c.itemID] or 0) + c.saves
+    end
+    table.sort(buyOrder)
+    for _, itemID in ipairs(buyOrder) do
+      lines[#lines + 1] = nameOf(itemID) .. " would be cheaper to buy than to craft (by "
+        .. ns.Money.format(buySaves[itemID]) .. "). The work order still crafts it."
+    end
     for _, plan in ipairs(report.elsewhere) do
       local r = self.global.recipes[plan.recipeID]
       local line = ((r and r.name) or ("Recipe #" .. plan.recipeID))

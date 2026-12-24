@@ -21,7 +21,8 @@ stopping to ask only when the live price is meaningfully above what was scraped.
   raw materials, crafted intermediates **and the plans' products** — and store every
   listing with a timestamp.
 - After a scrape, **re-solve** the current character's plans with the new prices; any line
-  (product included) switches Buy↔Craft when the other is now cheaper; notify the user.
+  switches Buy↔Craft when the other is now cheaper; notify the user. The product itself is
+  never switched to Buy (0.11.7): a cheaper buy is only noted.
 - Passive capture of commodity searches the user runs themselves.
 - "Buy next" on the Shopping List at the AH, one click per purchase, with the price guard.
 - Vendor "Buy all from this vendor" with the same guard; the existing per-item "Buy N"
@@ -112,10 +113,13 @@ cheapest wins at every level including the product.
   **owned by the current character** is solved again with the new prices.
 - **Cheapest wins everywhere:** the user's earlier per-line Buy/Craft clicks don't hold a
   line; switches go both ways (a later scrape can switch a Buy back to Craft).
-- **The product too:** if buying the product outright is cheaper than the chain, the plan
-  becomes a single buy step for it ("Buy 152 Double-stitched Woolen Shoulders"); such a plan
-  is finished when that buy step is done. The Chain tab offers the product's Buy cost too
-  and picks it when cheaper; the profit panel is unchanged (always the full craft chain).
+- **Not the product (0.11.7):** the mod finds the cheapest way to *craft* the product, not
+  to obtain it. If buying the product outright is cheaper than the chain, the re-price only
+  notes it ("… would be cheaper to buy than to craft (by …). The work order still crafts
+  it.") and the plan keeps crafting it. The Chain tab shows the product's Buy cost in green
+  when cheaper but keeps Craft chosen; clicking Buy there is still the user's choice, and
+  such a plan is a single buy step, finished when bought. (Before 0.11.7 the plan switched to
+  buying the product; a later re-price puts such a plan back to crafting.)
 - **Work already done is kept:** the plan is solved again only for what is left to make
   (products already crafted are subtracted from its quantity), with the character's bags and
   bank counted as owned (bought materials, crafted intermediates). The old steps' counted

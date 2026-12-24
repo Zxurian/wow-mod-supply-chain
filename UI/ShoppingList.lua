@@ -93,6 +93,7 @@ end
 local PRICES_TIP = "Get Latest Prices\n"
   .. "Searches the Auction House for every item in this character's work orders (and anything others' work orders have it buy) and saves what is listed, at what price.\n"
   .. "Your work orders are then re-priced: anything now cheaper to buy than to craft (or the other way round) switches.\n"
+  .. "The finished item itself is always crafted: if buying it would be cheaper, you are told so.\n"
   .. "This is Supply Chain's own search. It does not run or read a TSM, Auctionator or Auctioneer scan."
 
 local function auctionBar(c)
