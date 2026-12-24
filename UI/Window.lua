@@ -229,17 +229,6 @@ function Window:create()
   self.title:SetPoint("TOPLEFT", f, "TOPLEFT", 48, -34)
   self.title:SetWidth(WIDTH - 300)
 
-  self.quantity = Kit.Spinner(f, "SupplyChainQuantity", 1, function(n)
-    if self.onQuantity then self.onQuantity(n) end
-  end)
-  self.quantity:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36, -32)
-  self.quantityUp = _G.SupplyChainQuantityUp
-  self.quantityDown = _G.SupplyChainQuantityDown
-  self.quantityLabel = f:CreateFontString(nil, "OVERLAY")
-  self.quantityLabel:SetFontObject(GameFontNormal)
-  self.quantityLabel:SetPoint("RIGHT", self.quantity, "LEFT", -10, 0)
-  self.quantityLabel:SetText("How many to make")
-
   local inset = Kit.PlaceInset(f, 64, 28)
   local _, content = Kit.Scroll(inset, CONTENT_WIDTH)
   self.canvas = Kit.Canvas(content, CONTENT_WIDTH)
@@ -247,6 +236,18 @@ function Window:create()
   self.action = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   self.action:SetSize(170, 22)
   self.action:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 4)
+
+  -- In the bottom bar, left of the action button (its arrows sit right of the box).
+  self.quantity = Kit.Spinner(f, "SupplyChainQuantity", 1, function(n)
+    if self.onQuantity then self.onQuantity(n) end
+  end)
+  self.quantity:SetPoint("RIGHT", self.action, "LEFT", -30, 0)
+  self.quantityUp = _G.SupplyChainQuantityUp
+  self.quantityDown = _G.SupplyChainQuantityDown
+  self.quantityLabel = f:CreateFontString(nil, "OVERLAY")
+  self.quantityLabel:SetFontObject(GameFontNormal)
+  self.quantityLabel:SetPoint("RIGHT", self.quantity, "LEFT", -10, 0)
+  self.quantityLabel:SetText("How many to make")
   self.footer = f:CreateFontString(nil, "OVERLAY")
   self.footer:SetFontObject(GameFontHighlight)
   self.footer:SetJustifyH("RIGHT")

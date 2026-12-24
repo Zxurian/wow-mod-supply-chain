@@ -1,3 +1,3 @@
-## [0.12.3] - 2026-12-24
-### Task List
-- The note under a work order is shorter: just "Cheaper to buy than to craft (by …)".
+## [0.12.4] - 2026-12-24
+### Craft Chain
+- "How many to make" is now in the bottom bar, left of the Add Work Order button.
