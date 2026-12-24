@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Supply Chain
-## Version: 0.11.7
+## Version: 0.12.0
 ## Author: zxurian
 ## Notes: Finds the cheapest way to craft anything and walks you through it.
 ## SavedVariables: SupplyChainDB, CheapestCraftingDB
@@ -26,6 +26,7 @@ Core\Versioning.lua
 Core\Money.lua
 Core\DB.lua
 Core\VendorDB.lua
+Core\ForeverVendors.lua
 Core\Capture.lua
 Core\Welcome.lua
 Core\Obs.lua
@@ -34,6 +35,7 @@ Core\Session.lua
 Core\ChainView.lua
 Core\OptionsTable.lua
 Main.lua
+Game\ForeverDB.lua
 Game\Characters.lua
 Game\Professions.lua
 Game\Merchant.lua

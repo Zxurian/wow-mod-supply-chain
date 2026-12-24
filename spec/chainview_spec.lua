@@ -154,6 +154,13 @@ describe("ChainView.priceTip", function()
       tip({ where = "vendor", via = "vendor", vendor = "Ann", zone = "Elwynn" }))
   end)
 
+  it("says a vendor from ForeverDB hasn't been visited yet", function()
+    assert.equal("Price from: Vendor (Ann, Elwynn)\nFrom ForeverDB: you haven't visited this vendor yet",
+      tip({ where = "vendor", via = "foreverdb", vendor = "Ann", zone = "Elwynn" }))
+    assert.equal("Price from: Vendor (Ann, zone unknown)\nFrom ForeverDB: you haven't visited this vendor yet",
+      tip({ where = "vendor", via = "foreverdb", vendor = "Ann" }))
+  end)
+
   it("says a direct scan's age and whether it is exact", function()
     assert.equal("Price from: Direct AH scan (30s ago, exact from the listings)",
       tip({ where = "ah", via = "scrape", ageSeconds = 30, exact = true }))

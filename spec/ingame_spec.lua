@@ -32,6 +32,7 @@ local function newWorld(opts)
     regional = opts.regional, surname = opts.surname,
     professionIndices = opts.professionIndices,
     legacyClose = opts.legacyClose,
+    foreverDB = opts.foreverDB, foreverDBReason = opts.foreverDBReason, maps = opts.maps,
   }
 end
 
@@ -589,6 +590,75 @@ describe("in game (fake client)", function()
       w:slashCmd("cc", "list")
       local t = frameText(w)
       assert.is_true(has(t, "Vendor Bob"), t); assert.is_true(has(t, "Stormwind City"))
+    end)
+  end)
+
+  describe("ForeverDB", function()
+    local function db()
+      return { meta = { build = "2026-12-24", schema = 1 }, npc = { [66] = { "Tharynn Bouden" } },
+               nfac = { [66] = "A" }, spm = { c66 = { [1429] = { 250, 930 } } },
+               vend = { [THREAD] = { 66 } }, iprice = { [THREAD] = { 90, 22 } } }
+    end
+
+    it("knows a vendor no character has visited: the Shopping List and the price tooltip say so", function()
+      local w = chainWorld{ foreverDB = db(), maps = { [1429] = "Elwynn Forest" } }
+      addToTasks(w)
+      w:slashCmd("cc", "list")
+      local t = frameText(w)
+      assert.is_true(has(t, "Tharynn Bouden"), t); assert.is_true(has(t, "Elwynn Forest"), t)
+      assert.is_nil(w.ns.App.global.vendors[THREAD])           -- not saved: ForeverDB is read each session
+      local ps = w.ns.App:Compute().ps
+      assert.equal("foreverdb", ps:buySource(THREAD, 2).via)
+    end)
+
+    it("of vendors with the same price, names the one in the zone you are in", function()
+      local d = db()
+      d.npc[67] = { "Aaron Far" }; d.nfac[67] = "A"; d.spm.c67 = { [1433] = { 1, 1 } }
+      d.npc[68] = { "Zoe Near" }; d.nfac[68] = "A"; d.spm.c68 = { [1453] = { 1, 1 } }
+      d.vend[THREAD] = { 66, 67, 68 }
+      local w = chainWorld{ foreverDB = d, maps = { [1429] = "Elwynn Forest", [1433] = "Redridge Mountains",
+                                                    [1453] = "Stormwind City" } }    -- you are in Stormwind City
+      addToTasks(w)
+      assert.equal("Zoe Near", w.ns.App:Compute().ps:buySource(THREAD, 2).vendor)
+    end)
+
+    it("is loaded once, when prices are first needed", function()
+      local w = chainWorld{ foreverDB = db(), maps = { [1429] = "Elwynn Forest" } }
+      addToTasks(w)
+      w:slashCmd("cc", "list")
+      local n = 0
+      for _, name in ipairs(w.loadedAddOns or {}) do if name == "ForeverDB" then n = n + 1 end end
+      assert.equal(1, n)
+    end)
+
+    it("a vendor visited in game replaces ForeverDB's price", function()
+      local w = chainWorld{ foreverDB = db(), maps = { [1429] = "Elwynn Forest" } }
+      w.merchant = { name = "Tharynn Bouden", faction = "Alliance", items = {
+        { itemID = THREAD, info = { name = "Fine Thread", price = 80, stackCount = 1, numAvailable = -1,
+                                    hasExtendedCost = false, isPurchasable = true } } } }
+      w:fire("MERCHANT_SHOW"); w:runTimers()
+      addToTasks(w)
+      local ps = w.ns.App:Compute().ps
+      assert.equal(80, (ps:vendorUnit(THREAD)))
+      assert.equal("vendor", ps:buySource(THREAD, 2).via)
+    end)
+
+    it("missing: says so once in chat, and the vendors you visited still work", function()
+      local w = chainWorld()
+      addToTasks(w)
+      w:slashCmd("cc", "list")
+      w.ns.App:Invalidate(); w.ns.App:Compute()
+      local n = 0
+      for _, line in ipairs(w.chat) do if has(line, "ForeverDB is not installed") then n = n + 1 end end
+      assert.equal(1, n)
+    end)
+
+    it("turned off: says it is turned off", function()
+      local w = chainWorld{ foreverDBReason = "DISABLED" }
+      addToTasks(w)
+      local found = false
+      for _, line in ipairs(w.chat) do if has(line, "ForeverDB is turned off") then found = true end end
+      assert.is_true(found)
     end)
   end)
 

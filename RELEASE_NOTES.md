@@ -1,5 +1,7 @@
-## [0.11.7] - 2026-12-24
-### Prices
-- Get Latest Prices no longer turns a work order into buying the finished item when that is cheaper. The work order keeps crafting it, and the chat and the Shopping List note say how much less buying it would cost. Supply Chain finds the cheapest way to craft something, not the cheapest way to get it.
-- Work orders that were switched to buying their finished item go back to crafting it at the next Get Latest Prices.
-- On the Chain tab the product's Buy cost is still shown in green when it is cheaper, but Craft stays chosen. You can still click Buy there yourself.
+## [0.12.0] - 2026-12-24
+### Vendors
+- Supply Chain now knows every WoW: Forever vendor and what they sell, even ones you have never visited, from **ForeverDB** (installed with Supply Chain by the CurseForge app). An item a vendor sells is priced at the vendor's base price and listed under Vendor on the Shopping List, with the vendor's name and zone.
+- When several vendors sell an item for the same price, the Shopping List names one in the zone you are in.
+- A vendor you visit always replaces ForeverDB's price with what they actually charge you, reputation discount included.
+- Hover a price from ForeverDB to see the vendor and their zone, and that you haven't visited them yet.
+- Without ForeverDB, Supply Chain says so once in chat and knows only the vendors you have visited, as before.

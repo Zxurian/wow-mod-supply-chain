@@ -31,6 +31,13 @@ and the vendor **Buy all from this vendor** button with the same guard.
 From a release package: copy the `SupplyChain` folder into
 `World of Warcraft/<flavour>/Interface/AddOns/`. Release packages include the Ace3 libraries.
 
+Supply Chain needs **[ForeverDB](https://www.curseforge.com/wow/addons/forever-db)** for
+vendors you haven't visited yet: every WoW: Forever vendor, what they sell and the base price.
+The CurseForge app installs it with Supply Chain; for a manual install, install it the same
+way. It is loaded only when Supply Chain first needs prices, and stays loaded until you
+reload the UI (about 100 MB of memory). Without it, only vendors you have visited are known.
+A vendor you visit always replaces ForeverDB's price with what they charge you.
+
 From a checkout of this repository (needs `git`):
 
 ```sh

@@ -107,6 +107,9 @@ function ChainView.priceTip(info, source, age)
     local detail = tostring(info.vendor) .. ", " .. tostring(info.zone)
     if info.ageSeconds then detail = detail .. ", seen " .. age(info.ageSeconds) .. " ago" end
     lines = { priceFrom("Vendor", detail) }
+  elseif info.via == "foreverdb" then
+    lines = { priceFrom("Vendor", tostring(info.vendor) .. ", " .. tostring(info.zone or "zone unknown")),
+              "From ForeverDB: you haven't visited this vendor yet" }
   elseif info.via == "scrape" then
     local parts = {}
     if info.ageSeconds then parts[#parts + 1] = age(info.ageSeconds) .. " ago" end

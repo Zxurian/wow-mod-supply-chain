@@ -127,7 +127,7 @@ end
 -- What Session.freeze needs to work out a plan's tasks from this character.
 function App:FreezeArgs()
   return { charKey = self.charKey, faction = self.faction, inventory = self:Inventory(),
-           adapter = self:Adapter(), now = time }
+           adapter = self:Adapter(), now = time, seed = self:VendorSeed(), zone = GetZoneText() }
 end
 
 local function plainName(app, recipeID)
@@ -166,6 +166,7 @@ end
 function App:Chain(recipeID, quantity, choices, crafterChoices)
   return ns.Session.chain{ global = self.global, charKey = self.charKey, faction = self.faction,
                            inventory = self:Inventory(), adapter = self:Adapter(), now = time,
+                           seed = self:VendorSeed(), zone = GetZoneText(),
                            recipeID = recipeID, quantity = quantity, choices = choices,
                            crafterChoices = crafterChoices }
 end
