@@ -152,6 +152,13 @@ describe("PriceService", function()
                     exact = false }, p:buySource(1, 2))
     end)
 
+    it("a vendor only ForeverDB knows", function()
+      local p = ps{ vendor = { [1] = { price = 10, lot = 1, vendor = "Ann", zone = "Elwynn", foreverDB = true } },
+                    scrapes = {}, now = function() return 100 end }
+      assert.same({ where = "vendor", via = "foreverdb", vendor = "Ann", zone = "Elwynn", exact = false },
+                  p:buySource(1, 2))
+    end)
+
     it("a recent scrape: exact when it lists enough", function()
       local p = ps{ vendor = {}, scrapes = { [1] = { scannedAt = 70, listings = {{unitPrice=10,quantity=5}} } },
                     now = function() return 100 end }

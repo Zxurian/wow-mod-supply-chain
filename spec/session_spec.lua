@@ -34,6 +34,20 @@ describe("Session", function()
     assert.is_nil((ns.Session.prices(g, "Horde", nil, now):vendorUnit(2320)))
   end)
 
+  it("prices adds ForeverDB's vendors, and a vendor seen in game still wins", function()
+    local seed = { [4306] = { Ivy = { price = 40, lot = 1, vendor = "Ivy", zone = "Z", foreverDB = true } },
+                   [2320] = { Cheap = { price = 1, lot = 1, vendor = "Cheap", faction = "Horde", foreverDB = true } } }
+    local ps = ns.Session.prices(g, "Alliance", nil, now, seed)
+    assert.equal(40, (ps:vendorUnit(4306)))
+    assert.equal(10, (ps:vendorUnit(2320)))                   -- the Horde seed vendor doesn't serve Alliance
+    assert.is_nil(g.vendors[4306])                            -- nothing is saved
+  end)
+
+  it("compute prices with the seed it is given", function()
+    local seed = { [4306] = { Ivy = { price = 40, lot = 1, vendor = "Ivy", zone = "Z", foreverDB = true } } }
+    assert.equal(40, (ns.Session.compute(args({ seed = seed })).ps:vendorUnit(4306)))
+  end)
+
   it("prices uses the adapter", function()
     local ps = ns.Session.prices(g, "Alliance", function() return 7 end, now)
     assert.same({ 7, "adapter" }, { ps:ahUnit(2320) })

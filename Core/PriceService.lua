@@ -131,13 +131,14 @@ function PriceService:buyCost(itemID, qty)
 end
 
 -- Where the price of buying qty comes from, for a tooltip:
--- { where = buyCost's, via = "vendor"|"scrape"|"adapter"|nil, vendor, zone, ageSeconds, exact }.
+-- { where = buyCost's, via = "vendor"|"foreverdb"|"scrape"|"adapter"|nil, vendor, zone, ageSeconds, exact }.
+-- via = "foreverdb": a vendor no character has visited yet, known from ForeverDB.
 function PriceService:buySource(itemID, qty)
   local _, where = self:buyCost(itemID, qty)
   local out = { where = where, exact = self:exactAH(itemID, qty) }
   if where == "vendor" then
     local rec = self.vendor[itemID]
-    out.via, out.vendor, out.zone = "vendor", rec.vendor, rec.zone
+    out.via, out.vendor, out.zone = rec.foreverDB and "foreverdb" or "vendor", rec.vendor, rec.zone
     out.ageSeconds = rec.seenAt and (self.now() - rec.seenAt) or nil
   elseif where == "ah" then
     if self.adapter and not self:freshScrape(itemID) and self.adapter(itemID) ~= nil then

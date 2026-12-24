@@ -511,6 +511,17 @@ function M.new(data)
   }
   env.C_Timer = { After = function(d, fn) table.insert(w.timers, { at = w.now + d, fn = fn }) end }
   env.C_AddOns = { GetAddOnMetadata = function(_, key) if key == "Version" then return w.version or read("SupplyChain.toc"):match("## Version:%s*([^\r\n]+)") end end }
+  -- ForeverDB (LoadOnDemand): data.foreverDB is its global once loaded; absent = not installed.
+  env.C_AddOns.LoadAddOn = function(name)
+    w.loadedAddOns = w.loadedAddOns or {}
+    w.loadedAddOns[#w.loadedAddOns + 1] = name
+    if name == "ForeverDB" and data.foreverDB then env.ForeverDB = data.foreverDB; return true end
+    return false, data.foreverDBReason or "MISSING"
+  end
+  env.C_Map = { GetMapInfo = function(uiMap)
+    local name = (data.maps or {})[uiMap]
+    return name and { mapID = uiMap, name = name } or nil
+  end }
 
   -- Character
   -- Like WoW: Forever by default: regionally unique "First Last" names, realms are

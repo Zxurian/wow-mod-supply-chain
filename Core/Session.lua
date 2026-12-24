@@ -10,8 +10,11 @@ function Session.context(global, charKey)
   return { current = charKey, includedProfessions = global.includedProfessions, guildies = global.guildies }
 end
 
-function Session.prices(global, faction, adapter, now)
-  return ns.PriceService.new{ vendor = ns.VendorDB.flatten(global.vendors, faction), scrapes = global.scrapes,
+-- seed: ForeverDB's vendors (ForeverVendors.build), or nil; a vendor seen in game wins.
+-- zone: the zone you are in: of vendors with the same price, one there is chosen.
+function Session.prices(global, faction, adapter, now, seed, zone)
+  local vendors = seed and ns.VendorDB.merge(global.vendors, seed) or global.vendors
+  return ns.PriceService.new{ vendor = ns.VendorDB.flatten(vendors, faction, zone), scrapes = global.scrapes,
                               adapter = adapter, now = now }
 end
 
@@ -23,12 +26,12 @@ end
 
 -- Works out a plan's tasks once, from its owner's inventory (a.inventory: bags +
 -- bank) less what the other plans have already set aside, and stores them in the
--- plan. a = { charKey, faction, inventory, adapter, now }.
+-- plan. a = { charKey, faction, inventory, adapter, now, seed, zone (see Session.prices) }.
 --   plan.reserved: items this plan counts on (owned, bought or crafted), so a later
 --   plan doesn't count them as spare.
 function Session.freeze(global, plan, a)
   local ctx = Session.context(global, plan.owner or a.charKey)
-  local ps = Session.prices(global, a.faction, a.adapter, a.now)
+  local ps = Session.prices(global, a.faction, a.adapter, a.now, a.seed, a.zone)
   local pool = {}
   for id, n in pairs(a.inventory or {}) do pool[id] = n end
   for _, other in pairs(global.store.plans) do
@@ -152,13 +155,13 @@ local function shopping(steps, obs, ps, now, charKey)
   return list
 end
 
--- a = { global, charKey, faction, inventory, adapter, now }
+-- a = { global, charKey, faction, inventory, adapter, now, seed, zone }
 -- Plans saved by older versions get their tasks worked out here, once.
 -- Returns { ctx, ps, list, steps, byId, obs, pending, latched, shortages }.
 function Session.compute(a)
   local global = a.global
   local ctx = Session.context(global, a.charKey)
-  local ps = Session.prices(global, a.faction, a.adapter, a.now)
+  local ps = Session.prices(global, a.faction, a.adapter, a.now, a.seed, a.zone)
   local plans = ns.Plans.ordered(global.store)
   for _, plan in ipairs(plans) do
     if plan.steps == nil then Session.freeze(global, plan, a) end
@@ -199,7 +202,7 @@ local function buildList(result, ps, inventory)
   return out
 end
 
--- a = { global, charKey, faction, inventory, adapter, now, recipeID, quantity, choices, crafterChoices }
+-- a = { global, charKey, faction, inventory, adapter, now, seed, zone, recipeID, quantity, choices, crafterChoices }
 -- Returns { result, profit, build, inventory,
 -- approx(itemID, qty) -> whether buying that is an AH estimate (shown with "~"),
 -- source(itemID, qty) -> PriceService:buySource }. Profit always uses
@@ -207,7 +210,7 @@ end
 function Session.chain(a)
   local global = a.global
   local ctx = Session.context(global, a.charKey)
-  local ps = Session.prices(global, a.faction, a.adapter, a.now)
+  local ps = Session.prices(global, a.faction, a.adapter, a.now, a.seed, a.zone)
   local recipe = global.recipes[a.recipeID]
   local result = ns.ChainSolver.solve{
     recipeID = a.recipeID, quantity = a.quantity, db = global, ctx = ctx, prices = ps,
@@ -345,7 +348,7 @@ function Session.replan(global, a)
   local report = { changed = {}, cheaperToBuy = {}, elsewhere = {}, others = {} }
   local obs = ns.Obs.forTasks(global)
   local seen = {}
-  local ps = Session.prices(global, a.faction, a.adapter, a.now)
+  local ps = Session.prices(global, a.faction, a.adapter, a.now, a.seed, a.zone)
   for _, plan in ipairs(ns.Plans.ordered(global.store)) do
     if plan.owner ~= a.charKey then
       if plan.owner and not seen[plan.owner] then
@@ -464,7 +467,7 @@ function Session.reassign(global, step, to, a)
       plan.buyers[step.itemID] = to ~= plan.owner and to or nil
     else
       -- Every line of this recipe the step's crafter makes, as the work order is solved now.
-      local ps = Session.prices(global, a.faction, a.adapter, a.now)
+      local ps = Session.prices(global, a.faction, a.adapter, a.now, a.seed, a.zone)
       local tree = ns.ChainSolver.solve{ recipeID = plan.recipeID, quantity = plan.quantity, db = global,
                                          ctx = Session.context(global, plan.owner), prices = ps,
                                          choices = plan.choices or {}, crafterChoices = plan.crafterChoices }.market
