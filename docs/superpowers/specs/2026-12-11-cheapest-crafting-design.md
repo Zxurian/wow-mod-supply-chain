@@ -62,7 +62,7 @@ Success: the user picks a recipe, types a quantity, and the addon tells them exa
 - The Chain tab shows the recipe currently selected in the profession window.
 - Lines under a line that is bought, or under items already owned, read "not needed". Lines owned in full and "not needed" lines highlight neither Buy nor Craft (no gold box, no green; 0.4.4). Every line shows what is already owned ("4 (have 4)"), bought lines included.
 - **Reagent tree:** follows every craftable reagent down to what must be bought/gathered. Each line: item, quantity, buy cost, craft cost, crafter; the cheaper cost is green. Clicking the Buy or Craft cost chooses it for that line; the chosen one has a gold box (there is no separate "Use" column). Lines where crafting is cheaper start expanded.
-- **The product line** has a Buy cost too (0.4.0): when buying the finished item outright is cheaper than crafting it, Buy is chosen, and lines under it read "not needed". The Profit Panel still uses the full crafting chain.
+- **The product line** has a Buy cost too (0.4.0): when buying the finished item outright is cheaper than crafting it, the Buy cost is green but Craft stays chosen (0.11.7; before, Buy was chosen). Choosing Buy yourself makes the lines under it read "not needed". The Profit Panel still uses the full crafting chain.
 - **Multi-item slots:** cheapest acceptable item is used.
 - **Loops:** a recipe that needs its own product further down shows as "loop" and is treated as buy-only at that point.
 - **Depth limit:** 12 levels.

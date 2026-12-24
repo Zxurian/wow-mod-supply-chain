@@ -161,7 +161,7 @@ describe("Session", function()
 
   it("a plan that buys its product finishes when bought", function()
     g.scrapes[4307] = { scannedAt = 0, listings = { { unitPrice = 40, quantity = 1000 } } }
-    local p = ns.Session.addPlan(g, 3840, 3, {}, {}, "Main-R", 0, args())
+    local p = ns.Session.addPlan(g, 3840, 3, { ["4307"] = "buy" }, {}, "Main-R", 0, args())
     assert.is_true(p.rootBuy); assert.equal("buy:Main-R:4307", p.rootStep)
     assert.equal(1, #p.steps); assert.equal("buy:Main-R:4307", p.steps[1].id)
     assert.equal(0, #ns.Session.finishPlans(g))
@@ -308,12 +308,31 @@ describe("Session.replan", function()
     assert.is_nil(s["craft:Main-R:2963"]); assert.is_nil(s["buy:Main-R:2589"])
   end)
 
-  it("switches the product to buy", function()
+  it("never switches the product to buy: notes it instead", function()
     local plan = ns.Session.addPlan(g, 3840, 4, {}, {}, "Main-R", 0, args())
+    local steps = plan.steps
     g.scrapes[4307] = scrape(40)
     local r = ns.Session.replan(g, args())
-    assert.same({ { itemID = 4307, to = "buy" } }, r.changed[1].switched)
-    assert.is_true(plan.rootBuy); assert.equal(1, #plan.steps)
+    assert.same({}, r.changed); assert.equal(steps, plan.steps)
+    assert.is_nil(plan.rootBuy); assert.equal("craft:Main-R:3840", plan.rootStep)
+    assert.equal(1, #r.cheaperToBuy)
+    assert.equal(plan, r.cheaperToBuy[1].plan); assert.equal(4307, r.cheaperToBuy[1].itemID)
+    assert.equal(4 * 50 - 4 * 40, r.cheaperToBuy[1].saves)
+  end)
+
+  it("notes nothing when crafting the product is cheaper", function()
+    ns.Session.addPlan(g, 3840, 4, {}, {}, "Main-R", 0, args())
+    assert.same({}, ns.Session.replan(g, args()).cheaperToBuy)
+  end)
+
+  it("puts a plan that was buying its product back to crafting it", function()
+    g.scrapes[4307] = scrape(40)
+    local plan = ns.Session.addPlan(g, 3840, 4, { ["4307"] = "buy" }, {}, "Main-R", 0, args())
+    assert.is_true(plan.rootBuy)
+    local r = ns.Session.replan(g, args())
+    assert.equal(1, #r.changed); assert.same({}, r.changed[1].switched)
+    assert.is_nil(plan.rootBuy); assert.equal("craft:Main-R:3840", plan.rootStep)
+    assert.equal(1, #r.cheaperToBuy)
   end)
 
   it("leaves a plan alone when nothing switches", function()
@@ -353,18 +372,6 @@ describe("Session.replan", function()
     local step = ids(plan)["buy:Main-R:2996"]
     assert.equal(2, (ns.Tasks.progress(step, ns.Obs.forTasks(g))))
     assert.equal(6, ns.Tasks.toBuy(step, ns.Obs.forTasks(g)))
-  end)
-
-  it("keeps the full quantity when crafted products switch to buying", function()
-    local plan = ns.Session.addPlan(g, 3840, 4, {}, {}, "Main-R", 0, args())
-    ns.Obs.addCrafted(g.obs, "Main-R", 3840, 1)
-    g.chars["Main-R"].counts = { [4307] = 1 }
-    g.scrapes[4307] = scrape(40)
-    ns.Session.replan(g, args{ inventory = { [4307] = 1 } })
-    assert.is_true(plan.rootBuy); assert.equal(4, plan.quantity)
-    local step = ids(plan)["buy:Main-R:4307"]
-    assert.equal(4, step.quantity)
-    assert.equal(3, ns.Tasks.toBuy(step, ns.Obs.forTasks(g)))   -- ends with the 4 asked for
   end)
 
   it("skips plans with work on other characters", function()
@@ -588,7 +595,7 @@ describe("Session.candidates and reassign", function()
 
   it("a product bought by another character is done once mailed to the owner", function()
     g.scrapes[4307] = scrape(40)
-    local plan = ns.Session.addPlan(g, 3840, 2, {}, {}, "Main-R", 0, args())
+    local plan = ns.Session.addPlan(g, 3840, 2, { ["4307"] = "buy" }, {}, "Main-R", 0, args())
     assert.is_true(plan.rootBuy)
     assert.is_true(ns.Session.reassign(g, step("buy:Main-R:4307"), "Alt-R", args()))
     assert.equal("mail:Alt-R>Main-R:4307", plan.rootStep)

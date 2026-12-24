@@ -3,6 +3,12 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.11.7] - 2026-12-24
+### Prices
+- Get Latest Prices no longer turns a work order into buying the finished item when that is cheaper. The work order keeps crafting it, and the chat and the Shopping List note say how much less buying it would cost. Supply Chain finds the cheapest way to craft something, not the cheapest way to get it.
+- Work orders that were switched to buying their finished item go back to crafting it at the next Get Latest Prices.
+- On the Chain tab the product's Buy cost is still shown in green when it is cheaper, but Craft stays chosen. You can still click Buy there yourself.
+
 ## [0.11.6] - 2026-12-24
 ### Supply Chain window
 - The Supply Chain tab on the profession window is back along its bottom, right after the profession window's own tabs, drawn like them, with Supply Chain's icon and the name **Supply Chain**. Click it to open or close the Supply Chain window. The side tab on the right edge is gone.

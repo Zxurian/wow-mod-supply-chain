@@ -25,11 +25,19 @@ describe("ChainView.rows", function()
     for _, r in ipairs(rows) do if r.path == path then return r end end
   end
 
-  it("lines under a bought root are not needed", function()
-    w.scrapes[4307] = { scannedAt = 0, listings = { { unitPrice = 40, quantity = 1000 } } }
-    local rows = ns.ChainView.rows(solve(3840), {}, names)
+  it("lines under a root chosen to buy are not needed", function()
+    local r = ns.ChainSolver.solve{ recipeID = 3840, quantity = 1, db = w.db, ctx = w.ctx, prices = w.ps,
+                                    choices = { ["4307"] = "buy" } }
+    local rows = ns.ChainView.rows(r, {}, names)
     assert.is_true(#rows > 1)
     for i = 2, #rows do assert.is_true(rows[i].unneeded, rows[i].path) end
+  end)
+
+  it("a root cheaper to buy is marked so, but still crafted", function()
+    w.scrapes[4307] = { scannedAt = 0, listings = { { unitPrice = 40, quantity = 1000 } } }
+    local rows = ns.ChainView.rows(solve(3840), {}, names)
+    assert.equal("buy", rows[1].cheaper); assert.equal("craft", rows[1].node.choice)
+    for i = 2, #rows do assert.is_false(rows[i].unneeded, rows[i].path) end
   end)
 
   it("walks the gloves tree depth-first with craft lines expanded", function()

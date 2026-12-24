@@ -274,6 +274,18 @@ local function chainCost(global, plan, ps, old)
   return solve(choices).market.cost
 end
 
+-- How much less buying the plan's product would cost than crafting it, or nil when
+-- crafting is as cheap (or either price is unknown).
+local function productBuySaves(global, plan, ps)
+  local root = ns.ChainSolver.solve{ recipeID = plan.recipeID, quantity = plan.quantity, db = global,
+                                     ctx = Session.context(global, plan.owner), prices = ps,
+                                     crafterChoices = plan.crafterChoices }.market
+  if root.buyCost ~= nil and root.craftCost ~= nil and root.buyCost < root.craftCost then
+    return root.craftCost - root.buyCost
+  end
+  return nil
+end
+
 -- Works out a plan's tasks again from what is left to make: products already crafted
 -- are taken off the quantity, with bags and bank (a.inventory) counted as owned. Per-line
 -- Buy/Craft choices are dropped (cheapest wins) unless keepChoices; chosen crafters and
@@ -322,12 +334,15 @@ end
 -- After a scrape: solve this character's plans again with the new prices, cheapest
 -- winning at every level (earlier per-line choices no longer hold). Only what is left
 -- to make is solved (see rebuild); the old steps' observations are used up.
--- A plan is changed only when an item switches between buying and crafting.
+-- A plan is changed only when an item switches between buying and crafting. The work
+-- order's product is always crafted: when buying it would be cheaper, that is only
+-- noted (cheaperToBuy), never switched to.
 -- a: as for freeze. Returns { changed = { { plan, switched = { { itemID, to } }, saves } },
+--   cheaperToBuy = { { plan, itemID, saves } } (product cheaper to buy than to craft),
 --   elsewhere = { plan, ... } (work already on other characters: left alone),
 --   others = { ownerKey, ... } (plans of other characters: left alone) }.
 function Session.replan(global, a)
-  local report = { changed = {}, elsewhere = {}, others = {} }
+  local report = { changed = {}, cheaperToBuy = {}, elsewhere = {}, others = {} }
   local obs = ns.Obs.forTasks(global)
   local seen = {}
   local ps = Session.prices(global, a.faction, a.adapter, a.now)
@@ -344,17 +359,26 @@ function Session.replan(global, a)
         local scratch = rebuild(global, plan, a)
         if scratch then
           local old, new = decisions(plan.steps), decisions(scratch.steps)
+          local product = global.recipes[plan.recipeID].output.itemID
           local switched = {}
           for itemID, to in pairs(new) do
-            if old[itemID] and old[itemID] ~= to then switched[#switched + 1] = { itemID = itemID, to = to } end
+            if itemID ~= product and old[itemID] and old[itemID] ~= to then
+              switched[#switched + 1] = { itemID = itemID, to = to }
+            end
           end
           table.sort(switched, function(x, y) return x.itemID < y.itemID end)
-          if #switched > 0 then
+          -- A plan saved when the product could be bought goes back to crafting it.
+          local backToCraft = plan.rootBuy and not scratch.rootBuy
+          if #switched > 0 or backToCraft then
             local before, after = chainCost(global, scratch, ps, old), chainCost(global, scratch, ps, nil)
             adopt(global, plan, scratch)
             local saves
             if before ~= nil and after ~= nil then saves = before - after end
             report.changed[#report.changed + 1] = { plan = plan, switched = switched, saves = saves }
+          end
+          local saves = productBuySaves(global, scratch, ps)
+          if saves then
+            report.cheaperToBuy[#report.cheaperToBuy + 1] = { plan = plan, itemID = product, saves = saves }
           end
         end
       end
