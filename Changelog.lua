@@ -3,6 +3,18 @@ local _, ns = ...
 
 ns.Changelog = {
   {
+    version = "0.12.4",
+    date = "2026-12-24",
+    sections = {
+      {
+        title = "Craft Chain",
+        lines = {
+          "\"How many to make\" is now in the bottom bar, left of the Add Work Order button.",
+        },
+      },
+    },
+  },
+  {
     version = "0.12.3",
     date = "2026-12-24",
     sections = {
