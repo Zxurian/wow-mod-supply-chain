@@ -127,6 +127,7 @@ end
 -- What Session.freeze needs to work out a plan's tasks from this character.
 function App:FreezeArgs()
   return { charKey = self.charKey, faction = self.faction, inventory = self:Inventory(),
+           bags = function(itemID) return C_Item.GetItemCount(itemID, false) or 0 end,
            adapter = self:Adapter(), now = time, seed = self:VendorSeed(), zone = GetZoneText() }
 end
 
@@ -148,12 +149,14 @@ function App:Compute()
   return self.cache
 end
 
--- Adds a plan for this character and works out its tasks now.
-function App:AddPlan(recipeID, quantity, choices, crafterChoices)
+-- Adds a plan for this character and works out its tasks now. purchaseAll: buy every
+-- supply but vendor items at the Auction House, whatever is in the bags or bank.
+function App:AddPlan(recipeID, quantity, choices, crafterChoices, purchaseAll)
   local plan = ns.Session.addPlan(self.global, recipeID, quantity, choices, crafterChoices, self.charKey,
-                                  time(), self:FreezeArgs())
+                                  time(), self:FreezeArgs(), purchaseAll)
   self:Invalidate()
-  self:Say("Added " .. quantity .. " " .. plainName(self, recipeID) .. " to the Task List")
+  self:Say("Added " .. quantity .. " " .. plainName(self, recipeID) .. " to the Task List"
+           .. (purchaseAll and " (Purchase All)" or ""))
   return plan
 end
 
@@ -163,12 +166,13 @@ function App:RemovePlan(id)
 end
 
 -- The Craft Chain for one recipe (not cached: it depends on the window's choices).
-function App:Chain(recipeID, quantity, choices, crafterChoices)
+-- purchaseAll: count none of the inventory but vendor items (the Purchase All box).
+function App:Chain(recipeID, quantity, choices, crafterChoices, purchaseAll)
   return ns.Session.chain{ global = self.global, charKey = self.charKey, faction = self.faction,
                            inventory = self:Inventory(), adapter = self:Adapter(), now = time,
                            seed = self:VendorSeed(), zone = GetZoneText(),
                            recipeID = recipeID, quantity = quantity, choices = choices,
-                           crafterChoices = crafterChoices }
+                           crafterChoices = crafterChoices, purchaseAll = purchaseAll }
 end
 
 function App:Invalidate()

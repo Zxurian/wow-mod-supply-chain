@@ -3,6 +3,12 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.13.0] - 2026-12-26
+### Craft Chain
+- New **Purchase All** box beside "How many to make". Tick it before Add Work Order to buy every supply at the Auction House: items already in your bags or bank are not used, and crafted reagents you own are crafted again. Vendor items are bought from vendors as usual. The Chain tab's Cheapest Build List shows the work order as it would be with the box ticked.
+### Task List
+- A Purchase All work order says so in **Work Orders**, and its lines read "Buy" rather than "Obtain". Only what you buy counts toward them: items you already had in your bags, and anything in the bank, never tick them. The Shopping List lists the full amount to buy.
+
 ## [0.12.5] - 2026-12-24
 ### Vendors
 - ForeverDB is now optional: Supply Chain no longer installs it, because it uses a lot of memory (about 100 MB once loaded). If you have it installed, Supply Chain still knows vendors you have never visited, from ForeverDB. Without it, Supply Chain knows only the vendors you have visited, and no longer mentions ForeverDB in chat.

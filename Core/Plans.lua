@@ -65,16 +65,16 @@ function Plans.recipeIDs(store)
   return out
 end
 
--- The plans as one list of what is being made: plans of the same recipe and owner
--- added together, in the order first added.
---   { { recipeID, owner, quantity, ids = { planID, ... } }, ... }
+-- The plans as one list of what is being made: plans of the same recipe, owner and
+-- Purchase All setting added together, in the order first added.
+--   { { recipeID, owner, quantity, purchaseAll, ids = { planID, ... } }, ... }
 function Plans.summary(store)
   local out, byKey = {}, {}
   for _, plan in ipairs(Plans.ordered(store)) do
-    local key = plan.recipeID .. "|" .. tostring(plan.owner)
+    local key = plan.recipeID .. "|" .. tostring(plan.owner) .. "|" .. tostring(plan.purchaseAll or false)
     local entry = byKey[key]
     if not entry then
-      entry = { recipeID = plan.recipeID, owner = plan.owner, quantity = 0, ids = {} }
+      entry = { recipeID = plan.recipeID, owner = plan.owner, quantity = 0, purchaseAll = plan.purchaseAll, ids = {} }
       byKey[key] = entry
       out[#out + 1] = entry
     end

@@ -640,3 +640,123 @@ describe("Session.candidates and reassign", function()
     assert.is_nil(plan.buyers)
   end)
 end)
+
+describe("Purchase All work orders", function()
+  local ns, g
+  local function now() return 100 end
+
+  before_each(function()
+    ns = H.load(unpack(MODULES))
+    local w = F.world()
+    g = ns.DB.ensure({ recipes = w.db.recipes, known = w.db.known, chars = w.db.chars, items = w.db.items,
+                       includedProfessions = w.ctx.includedProfessions, scrapes = w.scrapes })
+    for id, rec in pairs(w.vendor) do ns.VendorDB.record(g.vendors, id, rec) end
+  end)
+
+  local function args(t)
+    local a = { global = g, charKey = "Main-R", faction = "Alliance", inventory = {}, now = now }
+    for k, v in pairs(t or {}) do a[k] = v end
+    return a
+  end
+  local function bags(t) return function(itemID) return t[itemID] or 0 end end
+  local function row(list, itemID)
+    for _, section in ipairs({ list.ah, list.vendor, list.done }) do
+      for _, r in ipairs(section) do if r.itemID == itemID then return r, section end end
+    end
+  end
+
+  it("crafts what is owned again and buys every Auction House supply; vendor items stay as usual", function()
+    local inv = { [2996] = 2, [2589] = 4, [2320] = 1 }
+    local p = ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args{ inventory = inv, bags = bags(inv) }, true)
+    assert.is_true(p.purchaseAll)
+    local s = ns.Session.compute(args())
+    assert.equal(2, s.byId["craft:Main-R:2963"].crafts)             -- owned bolts not used
+    local linen = s.byId["buy:Main-R:2589:all"]
+    assert.is_true(linen.purchaseAll); assert.equal(4, linen.baseline); assert.equal(4, linen.quantity)
+    assert.is_nil(s.byId["buy:Main-R:2589"])
+    assert.is_nil(s.byId["buy:Main-R:2320:all"]); assert.is_table(s.byId["buy:Main-R:2320"])
+  end)
+
+  it("bags and bank don't count toward its buys: only what is bought does", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args{ bags = bags({ [2589] = 3 }) }, true)
+    g.chars["Main-R"].counts = { [2589] = 3 }
+    g.chars["Main-R"].bank = { [2589] = 9 }
+    local s = ns.Session.compute(args())
+    local step = s.byId["buy:Main-R:2589:all"]
+    assert.equal(0, (ns.Tasks.progress(step, s.obs))); assert.equal(4, ns.Tasks.toBuy(step, s.obs))
+    assert.same({ { kind = "buy", n = 4 } }, ns.Tasks.sources(step, s.obs))
+    local r = row(s.list, 2589)
+    assert.equal(4, r.need); assert.equal(0, r.have); assert.equal(4, r.toBuy)
+    g.chars["Main-R"].mailbox = { [2589] = 1 }                       -- one bought, still in the mail
+    s = ns.Session.compute(args())
+    assert.equal(3, row(s.list, 2589).toBuy)
+    g.chars["Main-R"].mailbox = {}
+    g.chars["Main-R"].counts = { [2589] = 7 }                        -- all four bought
+    s = ns.Session.compute(args())
+    assert.is_true(ns.Tasks.isDone(s.byId["buy:Main-R:2589:all"], s.obs, g.overrides, s.latched))
+    assert.equal(0, row(s.list, 2589).toBuy)
+  end)
+
+  it("crafting with the bought items keeps the buy met", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args{ bags = bags({ [2589] = 3 }) }, true)
+    -- One bought (4 in the bags), then both bolts made from them: the bags are empty.
+    g.chars["Main-R"].counts = {}
+    ns.Obs.addCrafted(g.obs, "Main-R", 2963, 2)
+    local s = ns.Session.compute(args())
+    assert.equal(1, (ns.Tasks.progress(s.byId["buy:Main-R:2589:all"], s.obs)))
+  end)
+
+  it("an ordinary work order beside it keeps its own buy line", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args(), true)
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args())
+    local s = ns.Session.compute(args())
+    assert.equal(4, s.byId["buy:Main-R:2589:all"].quantity); assert.equal(4, s.byId["buy:Main-R:2589"].quantity)
+    assert.equal(8, row(s.list, 2589).need)
+  end)
+
+  it("two of them merge, counting from the lower baseline", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args{ bags = bags({ [2589] = 2 }) }, true)
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args{ bags = bags({ [2589] = 6 }) }, true)
+    g.chars["Main-R"].counts = { [2589] = 6 }
+    local s = ns.Session.compute(args())
+    local step = s.byId["buy:Main-R:2589:all"]
+    assert.equal(8, step.quantity); assert.equal(2, step.baseline)
+    assert.equal(4, (ns.Tasks.progress(step, s.obs)))
+  end)
+
+  it("a price change keeps the baselines and Purchase All", function()
+    local p = ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args{ bags = bags({ [2589] = 3 }) }, true)
+    g.scrapes[2996] = { scannedAt = 0, listings = { { unitPrice = 50, quantity = 1000 } } }
+    g.scrapes[2589] = { scannedAt = 0, listings = { { unitPrice = 1, quantity = 1000 } } }
+    ns.Session.replan(g, args{ bags = bags({ [2589] = 10 }) })
+    assert.is_true(p.purchaseAll)
+    for _, st in ipairs(p.steps) do
+      if st.id == "buy:Main-R:2589:all" then assert.equal(3, st.baseline) end
+    end
+  end)
+
+  it("a bought product finishes on what is bought, not what was owned", function()
+    g.scrapes[4307] = { scannedAt = 0, listings = { { unitPrice = 40, quantity = 1000 } } }
+    local p = ns.Session.addPlan(g, 3840, 2, { ["4307"] = "buy" }, {}, "Main-R", 0,
+                                 args{ bags = bags({ [4307] = 2 }) }, true)
+    assert.equal("buy:Main-R:4307:all", p.rootStep)
+    g.chars["Main-R"].counts = { [4307] = 2 }
+    assert.equal(0, #ns.Session.finishPlans(g))
+    g.chars["Main-R"].counts = { [4307] = 4 }
+    assert.equal(1, #ns.Session.finishPlans(g))
+  end)
+
+  it("the Chain tab counts only vendor items as owned", function()
+    local inv = { [2996] = 2, [2320] = 1 }
+    local c = ns.Session.chain(args{ recipeID = 3840, quantity = 1, inventory = inv, purchaseAll = true })
+    assert.same({ [2320] = 1 }, c.inventory)
+    assert.equal(2, c.result.actual.children[1].crafts)
+  end)
+
+  it("the Work Orders keep Purchase All orders apart", function()
+    ns.Session.addPlan(g, 3840, 1, {}, {}, "Main-R", 0, args(), true)
+    ns.Session.addPlan(g, 3840, 2, {}, {}, "Main-R", 0, args())
+    local sum = ns.Plans.summary(g.store)
+    assert.equal(2, #sum); assert.is_true(sum[1].purchaseAll); assert.is_nil(sum[2].purchaseAll)
+  end)
+end)

@@ -27,7 +27,7 @@ local MARKERS = {
 }
 local SELECTED = { 1, 0.82, 0, 0.18 }
 
-local CraftChain = { state = { choices = {}, crafterChoices = {}, expanded = {}, quantity = 1 } }
+local CraftChain = { state = { choices = {}, crafterChoices = {}, expanded = {}, quantity = 1, purchaseAll = false } }
 ns.CraftChain = CraftChain
 
 local function copy(t)
@@ -257,12 +257,16 @@ function CraftChain:render(c, win)
     S.quantity = n
     win:render()
   end
+  win:ShowPurchaseAll(true, S.purchaseAll, function(checked)
+    S.purchaseAll = checked
+    win:redraw()   -- next frame: never redraw under the box that was clicked
+  end)
   win:SetFooter(nil, { label = "Add Work Order", onClick = function()
-    App:AddPlan(recipeID, S.quantity, copy(S.choices), copy(S.crafterChoices))
+    App:AddPlan(recipeID, S.quantity, copy(S.choices), copy(S.crafterChoices), S.purchaseAll)
     App:Later(function() App:SnapshotCounts() end)
   end })
 
-  local chain = App:Chain(recipeID, S.quantity, S.choices, S.crafterChoices)
+  local chain = App:Chain(recipeID, S.quantity, S.choices, S.crafterChoices, S.purchaseAll)
   local result = chain.result
 
   c.y = 2
@@ -288,12 +292,13 @@ end
 
 Window.views[Window.TAB_CHAIN] = CraftChain
 
--- Shows a work order on the Chain tab: that recipe, quantity and Buy/Craft choices
--- (the Task List's "View Chain").
-function App:ViewChain(recipeID, quantity, choices, crafterChoices)
+-- Shows a work order on the Chain tab: that recipe, quantity, Buy/Craft choices and
+-- Purchase All (the Task List's "View Chain").
+function App:ViewChain(recipeID, quantity, choices, crafterChoices, purchaseAll)
   self:SelectRecipe(recipeID)   -- a different recipe resets the tab's state first
   local S = CraftChain.state
   S.quantity = quantity
+  S.purchaseAll = purchaseAll and true or false
   S.choices, S.crafterChoices, S.expanded = copy(choices or {}), copy(crafterChoices or {}), {}
   self:ShowMain(Window.TAB_CHAIN)
   Window:redraw()   -- next frame: never redraw under the button that was clicked
@@ -305,6 +310,7 @@ App:OnEnableDo(function(app)
   events:RegisterMessage("CC_RECIPE_SELECTED", function()
     local S = CraftChain.state
     S.choices, S.crafterChoices, S.expanded = {}, {}, {}
+    S.purchaseAll = false
     -- Another recipe picked: an open window goes back to the Chain tab to show it.
     if Window.frame and Window.frame:IsShown() and Window.tab ~= Window.TAB_CHAIN
        and GetTime() >= (Window.keepTabUntil or 0) then

@@ -27,7 +27,8 @@ end
 local function stepText(step)
   local item = step.itemID and Kit.ItemName(step.itemID)
   if step.kind == "buy" then
-    return "Obtain " .. step.quantity .. " " .. item
+    -- Purchase All: bought, whatever is in the bags or bank.
+    return (step.purchaseAll and "Buy " or "Obtain ") .. step.quantity .. " " .. item
   elseif step.kind == "mail" then
     return "Mail " .. step.quantity .. " " .. item .. " to " .. step.to
   elseif step.kind == "craft" then
@@ -170,7 +171,7 @@ function TaskListView:render(c, win)
     local cells = { char = charCell(c, c.y + 4, step, s) }
     for _, col in ipairs(COLS) do
       local value = tostring(cols[col[1]])
-      if col[1] == "bank" and cols.bank > 0 and not done then value = Kit.GREEN .. value .. "|r" end
+      if col[1] == "bank" and cols.bank > 0 and not done and not step.purchaseAll then value = Kit.GREEN .. value .. "|r" end
       if col[1] == "alts" then
         cells.alts = c:Link(c.width - col[3], c.y + 4, COL_W, value, nil, altsTip(cols.altsBy), "RIGHT")
       else
@@ -210,6 +211,7 @@ function TaskListView:render(c, win)
     if recipe then c:Icon(8, c.y + 2, 20, recipe.output.itemID) end
     local label = entry.quantity .. " " .. recipeName(entry.recipeID)
     if entry.owner and entry.owner ~= App.charKey then label = label .. Kit.GREY .. " (" .. entry.owner .. ")|r" end
+    if entry.purchaseAll then label = label .. Kit.GREY .. " (Purchase All)|r" end
     c:Text(34, c.y + 4, c.width - 340, label, { font = GameFontHighlight })
     local craft = App:WorkOrderCraft(entry.ids)
     if craft then
@@ -227,7 +229,7 @@ function TaskListView:render(c, win)
     end
     c:Button(c.width - 200, c.y + 2, 100, 22, "View Chain", function()
       local plan = global.store.plans[entry.ids[1]] or {}
-      App:ViewChain(entry.recipeID, entry.quantity, plan.choices, plan.crafterChoices)
+      App:ViewChain(entry.recipeID, entry.quantity, plan.choices, plan.crafterChoices, plan.purchaseAll)
     end)
     c:Button(c.width - 96, c.y + 2, 90, 22, "Remove", function()
       for _, id in ipairs(entry.ids) do App:RemovePlan(id) end

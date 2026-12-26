@@ -12,6 +12,10 @@
 --   ids (stable, so manual ticks survive):
 --     "buy:<char>:<itemID>"  "mail:<from>><to>:<itemID>"  "craft:<char>:<recipeID>"
 --     "await:<from>><to>:<itemID>"
+--     "buy:<char>:<itemID>:all"  a Purchase All work order's buy (see below)
+--   purchaseAll (buy steps): from a Purchase All work order and not a vendor item: the
+--   items are all bought, whatever is in the bags or bank. baseline = the buyer's bags
+--   when the work order was added; only bags above it count (the bank never does).
 --   step.char: who acts — buyer, sender (mail), crafter, receiver (await).
 --
 --   obs = { counts = {[char]={[itemID]=n}} (bags only), bank = {[char]={[itemID]=n}},
@@ -34,6 +38,11 @@ local function union(list, more)
   return list
 end
 
+-- A buy step's id; all: a Purchase All buy (kept apart from ordinary buys of the item).
+function Tasks.buyID(char, itemID, all)
+  return "buy:" .. char .. ":" .. itemID .. (all and ":all" or "")
+end
+
 -- Buys first (by item), then deepest first, then phase.
 function Tasks.sort(list)
   table.sort(list, function(a, b)
@@ -53,6 +62,8 @@ end
 -- planned: Planner.solveAll result (usually one plan); ctx: Session.context.
 -- step.plans holds plan.id (plan.recipeID when the plan has no id). An item is bought
 -- by plan.buyers[itemID] when set (then mailed on), else by the plan's owner.
+-- A plan with purchaseAll makes Purchase All buy steps, except for items
+-- ctx.isVendor(itemID, qty) says come from a vendor (no ctx.isVendor: none do).
 function Tasks.generate(planned, ctx)
   local list, byId = {}, {}
   local guildies = ctx.guildies or {}
@@ -95,11 +106,12 @@ function Tasks.generate(planned, ctx)
 
   -- Returns the ids of the steps after which holder has the node's items.
   -- buyers = plan.buyers: { [itemID] = charKey } who buys an item (default: the owner).
-  local function walk(node, holder, owner, planID, parent, buyers)
+  local function walk(node, holder, owner, planID, parent, buyers, purchaseAll)
     local item = node.itemID
     if node.choice ~= "craft" then
       local buyer = (buyers and buyers[item]) or owner
-      local step = add("buy:" .. buyer .. ":" .. item, { kind = "buy", char = buyer, itemID = item },
+      local all = purchaseAll and not (ctx.isVendor and ctx.isVendor(item, node.needed)) or nil
+      local step = add(Tasks.buyID(buyer, item, all), { kind = "buy", char = buyer, itemID = item, purchaseAll = all },
                        node.needed, nil, node.depth, PHASE_BUY, planID)
       if parent and parent.crafter == buyer and parent.crafts > 0 then
         step.uses = step.uses or {}
@@ -129,7 +141,7 @@ function Tasks.generate(planned, ctx)
     if (node.crafts or 0) > 0 then
       local crafter = node.crafter
       local inputs = {}
-      for _, c in ipairs(node.children or {}) do union(inputs, walk(c, crafter, owner, planID, node, buyers)) end
+      for _, c in ipairs(node.children or {}) do union(inputs, walk(c, crafter, owner, planID, node, buyers, purchaseAll)) end
       local made
       if not guildies[crafter] then
         local craft = add("craft:" .. crafter .. ":" .. node.recipeID,
@@ -155,7 +167,7 @@ function Tasks.generate(planned, ctx)
 
   for _, s in ipairs(planned.solved or {}) do
     local owner = s.plan.owner or ctx.current
-    walk(s.result.actual, owner, owner, s.plan.id or s.plan.recipeID, nil, s.plan.buyers)
+    walk(s.result.actual, owner, owner, s.plan.id or s.plan.recipeID, nil, s.plan.buyers, s.plan.purchaseAll)
   end
   return Tasks.sort(list)
 end
@@ -189,6 +201,7 @@ function Tasks.merge(plans)
         m.quantity = m.quantity + s.quantity
         if s.crafts then m.crafts = (m.crafts or 0) + s.crafts end
         if s.depth > m.depth then m.depth = s.depth end
+        if s.baseline and (m.baseline == nil or s.baseline < m.baseline) then m.baseline = s.baseline end
         union(m.plans, s.plans)
         union(m.after, s.after)
         for k, v in pairs(s.uses or {}) do
@@ -210,12 +223,14 @@ local function get(t, ...)
 end
 
 -- Returns have, done, target (all in items). Buy steps count the buyer's bags only:
--- items in the bank still have to be fetched.
+-- items in the bank still have to be fetched. A Purchase All buy counts only bags above
+-- its baseline (what was there before), so items already owned don't count as bought.
 function Tasks.progress(step, obs)
   obs = obs or {}
   local have, target, done = 0, step.quantity, nil
   if step.kind == "buy" then
     have = get(obs.counts, step.char, step.itemID)
+    if step.purchaseAll then have = have - (step.baseline or 0) end
     for _, byItem in pairs((obs.sent and obs.sent[step.char]) or {}) do
       have = have + (byItem[step.itemID] or 0)
     end
@@ -232,7 +247,7 @@ function Tasks.progress(step, obs)
   elseif step.kind == "await" then
     have = get(obs.received, step.to, step.from, step.itemID)
   end
-  have = math.floor(have)
+  have = math.max(0, math.floor(have))
   if done == nil then done = have >= (target or 0) end
   return have, done, target
 end
@@ -249,9 +264,10 @@ function Tasks.started(step, obs)
   return math.floor(n)
 end
 
--- How many of the step's item its character has in the bank (as last seen).
+-- How many of the step's item its character has in the bank (as last seen). A
+-- Purchase All buy uses none of the bank: 0.
 function Tasks.inBank(step, obs)
-  if step.itemID == nil then return 0 end
+  if step.itemID == nil or step.purchaseAll then return 0 end
   return get(obs and obs.bank, step.char, step.itemID)
 end
 

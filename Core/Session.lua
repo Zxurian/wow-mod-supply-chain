@@ -31,11 +31,22 @@ end
 --   plan doesn't count them as spare.
 --   plan.buySaves: copper less that buying the product would cost than crafting it, or
 --   nil (the plan still crafts it; the Task List's Work Orders note it).
+-- A Purchase All plan (plan.purchaseAll) counts none of the inventory but vendor items:
+-- everything else is bought at the Auction House. Its buy steps get a baseline, the
+-- buyer's bags then (a.bags(itemID) for this character, else its last snapshot), kept
+-- in plan.baselines by step id so working the plan out again keeps them.
 function Session.freeze(global, plan, a)
   local ctx = Session.context(global, plan.owner or a.charKey)
   local ps = Session.prices(global, a.faction, a.adapter, a.now, a.seed, a.zone)
+  local function isVendor(itemID, qty)
+    local _, where = ps:buyCost(itemID, qty or 1)
+    return where == "vendor"
+  end
+  if plan.purchaseAll then ctx.isVendor = isVendor end
   local pool = {}
-  for id, n in pairs(a.inventory or {}) do pool[id] = n end
+  for id, n in pairs(a.inventory or {}) do
+    if not plan.purchaseAll or isVendor(id) then pool[id] = n end
+  end
   for _, other in pairs(global.store.plans) do
     if other.id ~= plan.id then
       for id, n in pairs(other.reserved or {}) do
@@ -46,6 +57,21 @@ function Session.freeze(global, plan, a)
   local id = plan.id or plan.recipeID
   local planned = ns.Planner.solveAll({ plans = { [id] = plan } }, global, ctx, ps, pool)
   plan.steps = ns.Tasks.generate(planned, ctx)
+  if plan.purchaseAll then
+    local old, baselines = plan.baselines or {}, {}
+    for _, s in ipairs(plan.steps) do
+      if s.purchaseAll then
+        local n = old[s.id]
+        if n == nil and s.char == a.charKey and a.bags then n = a.bags(s.itemID) end
+        if n == nil then
+          local c = global.chars and global.chars[s.char]
+          n = (c and c.counts and c.counts[s.itemID]) or 0
+        end
+        s.baseline, baselines[s.id] = n, n
+      end
+    end
+    plan.baselines = baselines
+  end
   local actual = planned.solved[1].result.actual
   local reserved = sumOwned(actual, {})
   for _, s in ipairs(plan.steps) do
@@ -62,7 +88,8 @@ function Session.freeze(global, plan, a)
     if buyer ~= ctx.current then
       plan.rootStep = "mail:" .. buyer .. ">" .. ctx.current .. ":" .. actual.itemID
     else
-      plan.rootStep = "buy:" .. ctx.current .. ":" .. actual.itemID
+      local all = plan.purchaseAll and not isVendor(actual.itemID, actual.needed)
+      plan.rootStep = ns.Tasks.buyID(ctx.current, actual.itemID, all)
     end
   else
     plan.rootStep = "craft:" .. ctx.current .. ":" .. plan.recipeID
@@ -210,7 +237,8 @@ local function buildList(result, ps, inventory)
   return out
 end
 
--- a = { global, charKey, faction, inventory, adapter, now, seed, zone, recipeID, quantity, choices, crafterChoices }
+-- a = { global, charKey, faction, inventory, adapter, now, seed, zone, recipeID, quantity, choices, crafterChoices,
+--       purchaseAll (count only vendor items of the inventory, as a Purchase All work order does) }
 -- Returns { result, profit, build, inventory,
 -- approx(itemID, qty) -> whether buying that is an AH estimate (shown with "~"),
 -- source(itemID, qty) -> PriceService:buySource }. Profit always uses
@@ -220,12 +248,20 @@ function Session.chain(a)
   local ctx = Session.context(global, a.charKey)
   local ps = Session.prices(global, a.faction, a.adapter, a.now, a.seed, a.zone)
   local recipe = global.recipes[a.recipeID]
+  local inventory = a.inventory or {}
+  if a.purchaseAll then
+    inventory = {}
+    for id, n in pairs(a.inventory or {}) do
+      local _, where = ps:buyCost(id, 1)
+      if where == "vendor" then inventory[id] = n end
+    end
+  end
   local result = ns.ChainSolver.solve{
     recipeID = a.recipeID, quantity = a.quantity, db = global, ctx = ctx, prices = ps,
-    inventory = a.inventory or {}, choices = a.choices, crafterChoices = a.crafterChoices,
+    inventory = inventory, choices = a.choices, crafterChoices = a.crafterChoices,
   }
   return { result = result, profit = ns.Profit.compute(result.full, recipe),
-           build = buildList(result, ps, a.inventory or {}), inventory = a.inventory or {},
+           build = buildList(result, ps, inventory), inventory = inventory,
            approx = function(itemID, qty) return ps:approxBuy(itemID, qty) end,
            source = function(itemID, qty) return ps:buySource(itemID, qty) end }
 end
@@ -233,9 +269,11 @@ end
 -- Adds a plan and, given a (see freeze), works out its tasks now. Observations and
 -- manual ticks made while no plan was active are cleared first, so earlier crafts
 -- and mail don't pre-tick new steps.
-function Session.addPlan(global, recipeID, quantity, choices, crafterChoices, owner, now, a)
+-- purchaseAll: buy everything but vendor items, whatever is owned (see freeze).
+function Session.addPlan(global, recipeID, quantity, choices, crafterChoices, owner, now, a, purchaseAll)
   ns.Obs.resetIfIdle(global)
   local plan = ns.Plans.add(global.store, recipeID, quantity, choices, crafterChoices, owner, now)
+  plan.purchaseAll = purchaseAll or nil
   if a then
     Session.freeze(global, plan, a)
     -- Steps this plan adds to now need more: hand ticks on them no longer hold.
@@ -300,7 +338,7 @@ local function rebuild(global, plan, a, keepChoices)
   local scratch = { id = plan.id, recipeID = plan.recipeID, quantity = plan.quantity - made,
                     choices = keepChoices and (plan.choices or {}) or {},
                     crafterChoices = plan.crafterChoices, buyers = plan.buyers, owner = plan.owner,
-                    order = plan.order }
+                    order = plan.order, purchaseAll = plan.purchaseAll, baselines = plan.baselines }
   if scratch.quantity <= 0 then return nil end
   Session.freeze(global, scratch, a)
   if scratch.rootBuy and made > 0 then
@@ -325,7 +363,9 @@ local function adopt(global, plan, scratch)
       if global.stocked then global.stocked[st.id] = nil end
     end
   end
-  for _, k in ipairs({ "steps", "reserved", "rootStep", "rootCrafts", "rootBuy", "buySaves" }) do plan[k] = scratch[k] end
+  for _, k in ipairs({ "steps", "reserved", "rootStep", "rootCrafts", "rootBuy", "buySaves", "baselines" }) do
+    plan[k] = scratch[k]
+  end
   plan.quantity, plan.choices = scratch.quantity, scratch.choices
   dropStaleOverrides(global)
 end

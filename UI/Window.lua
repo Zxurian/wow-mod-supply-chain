@@ -52,11 +52,21 @@ function Window:ShowQuantity(shown)
   self.quantityDown:SetShown(shown)
 end
 
+-- The "Purchase All" box left of the quantity: shown with checked, onChange(checked)
+-- called on a click; hidden when shown is false.
+function Window:ShowPurchaseAll(shown, checked, onChange)
+  self.purchaseAll:SetShown(shown)
+  self.purchaseAllLabel:SetShown(shown)
+  self.purchaseAll:SetChecked(checked and true or false)
+  self.onPurchaseAll = onChange
+end
+
 function Window:render()
   if not (self.frame and self.frame:IsShown()) then return end
   local c = self.canvas
   c:Reset()
   self:ShowQuantity(false)
+  self:ShowPurchaseAll(false)
   self:SetFooter(nil, nil)
   local view = self.views[self.tab]
   if view then view:render(c, self) end
@@ -248,6 +258,27 @@ function Window:create()
   self.quantityLabel:SetFontObject(GameFontNormal)
   self.quantityLabel:SetPoint("RIGHT", self.quantity, "LEFT", -10, 0)
   self.quantityLabel:SetText("How many to make")
+  -- Left of "How many to make": the Purchase All box, its label right of it (clicking
+  -- the label clicks the box).
+  self.purchaseAllLabel = f:CreateFontString(nil, "OVERLAY")
+  self.purchaseAllLabel:SetFontObject(GameFontNormal)
+  self.purchaseAllLabel:SetPoint("RIGHT", self.quantityLabel, "LEFT", -24, 0)
+  self.purchaseAllLabel:SetText("Purchase All")
+  self.purchaseAll = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  self.purchaseAll:SetSize(22, 22)
+  self.purchaseAll:SetPoint("RIGHT", self.purchaseAllLabel, "LEFT", -2, 0)
+  self.purchaseAll:SetHitRectInsets(0, -(self.purchaseAllLabel:GetStringWidth() + 4), 0, 0)
+  self.purchaseAll:SetScript("OnClick", function(btn)
+    if self.onPurchaseAll then self.onPurchaseAll(btn:GetChecked() and true or false) end
+  end)
+  self.purchaseAll:SetScript("OnEnter", function(btn)
+    GameTooltip:SetOwner(btn, "ANCHOR_TOP")
+    GameTooltip:SetText("Purchase All")
+    GameTooltip:AddLine("Add the work order so that all supplies (except vendor items) are bought "
+                        .. "from the Auction House: items in your bags and bank are not used.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  self.purchaseAll:SetScript("OnLeave", function() GameTooltip:Hide() end)
   self.footer = f:CreateFontString(nil, "OVERLAY")
   self.footer:SetFontObject(GameFontHighlight)
   self.footer:SetJustifyH("RIGHT")

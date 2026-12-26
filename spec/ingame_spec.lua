@@ -1696,6 +1696,27 @@ describe("in game (fake client)", function()
       assert.is_true(w.ns.Tasks.isDone(s.byId["buy:Main Smith:" .. WOOL], s.obs, {}))
     end)
 
+    it("Purchase All: buys every Auction House supply, whatever is in the bags or bank", function()
+      local w = chainWorld()
+      w.bags[WOOL] = 4; w.bank[WOOL] = 9; w:fire("BAG_UPDATE_DELAYED"); w:runTimers()
+      local box = w.ns.Window.purchaseAll
+      assert.is_true(box:IsShown()); assert.is_false(box:GetChecked())
+      box:Click(); w:runTimers()
+      assert.is_true(w.ns.CraftChain.state.purchaseAll)
+      addToTasks(w)
+      local plan = w.ns.App.global.store.plans[1]
+      assert.is_true(plan.purchaseAll)
+      w:slashCmd("cc")
+      local t = frameText(w)
+      assert.is_true(has(t, "Buy 9 Wool Cloth"), t); assert.is_true(has(t, "(Purchase All)"), t)
+      assert.is_false(has(t, "Withdraw"), t)
+      local id = "buy:Main Smith:" .. WOOL .. ":all"
+      assert.equal("9", w.ns.TaskListView.cells[id].bank:GetText())          -- not green: not to be used
+      w.bags[WOOL] = 13; w:fire("BAG_UPDATE_DELAYED"); w:runTimers()        -- 9 bought
+      local s = w.ns.App:Compute()
+      assert.is_true(w.ns.Tasks.isDone(s.byId[id], s.obs, {}))
+    end)
+
     it("says under an open Obtain line what to withdraw from the bank, and greens In Bank", function()
       local w = chainWorld()
       addToTasks(w)
