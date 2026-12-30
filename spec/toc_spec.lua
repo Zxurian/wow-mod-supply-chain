@@ -34,8 +34,8 @@ describe("TOC", function()
     assert.equal("Interface\\Icons\\Creatureportrait_blackrock_chainsofwoe", toc:match("## IconTexture:%s*([^\r\n]+)"))
   end)
 
-  it("interface is 16001", function()
-    assert.equal("16001", toc:match("## Interface:%s*([^\r\n]+)"))
+  it("interface is 16002 (WoW: Forever 1.60.2)", function()
+    assert.equal("16002", toc:match("## Interface:%s*([^\r\n]+)"))
   end)
 
   it("version equals the newest CHANGELOG version", function()

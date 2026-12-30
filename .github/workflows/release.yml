@@ -26,7 +26,7 @@ jobs:
           git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
           git checkout --detach "$GITHUB_SHA"
 
-      # v2.7.0 or later names Interface 16001 as WoW: Forever.
+      # v2.7.0 or later names Interface 1600x as WoW: Forever.
       - uses: BigWigsMods/packager@v2.7.0
         with:
           args: -p 0
