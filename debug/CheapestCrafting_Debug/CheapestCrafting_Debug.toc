@@ -1,4 +1,4 @@
-## Interface: 16002
+## Interface: 16001, 16002
 ## Title: CheapestCrafting Debug Probe
 ## Notes: Throwaway API probe for CheapestCrafting. Never packaged.
 ## SavedVariables: CheapestCraftingDebugDB

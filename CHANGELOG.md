@@ -3,6 +3,10 @@
 All notable changes to Supply Chain (named Cheapest Crafting before 0.6.0). Newest first. Edit this file, then run
 `make changelog` to regenerate `Changelog.lua` (the in-game changelog).
 
+## [0.13.2] - 2026-12-30
+### Install
+- Loads in game again on WoW: Forever 1.60.1, the live version: the last release asked for 1.60.2 only, which is still on the PTR, so the game listed it as incompatible. Supply Chain now declares both 1.60.1 and 1.60.2, so it keeps loading when 1.60.2 goes live, and the CurseForge app installs it on either.
+
 ## [0.13.1] - 2026-12-30
 ### Install
 - Marked for WoW: Forever 1.60.2 (interface 16002), so the CurseForge app installs it again. The last two releases were marked for 1.60.1, and the app refused them with "Mod is not supported by the application".

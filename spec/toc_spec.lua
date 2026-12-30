@@ -34,8 +34,10 @@ describe("TOC", function()
     assert.equal("Interface\\Icons\\Creatureportrait_blackrock_chainsofwoe", toc:match("## IconTexture:%s*([^\r\n]+)"))
   end)
 
-  it("interface is 16002 (WoW: Forever 1.60.2)", function()
-    assert.equal("16002", toc:match("## Interface:%s*([^\r\n]+)"))
+  -- Live WoW: Forever is 1.60.1 (16001); 1.60.2 (16002) is on the PTR. Listing both loads on
+  -- either client and tags the CurseForge file for both game versions.
+  it("interface lists 16001 (live 1.60.1) and 16002 (1.60.2)", function()
+    assert.equal("16001, 16002", toc:match("## Interface:%s*([^\r\n]+)"))
   end)
 
   it("version equals the newest CHANGELOG version", function()
